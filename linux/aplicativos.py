@@ -1,0 +1,114 @@
+#!/usr/bin/python3
+"""Entradas da área de trabalho e do menu. Sem serviço residente."""
+import argparse
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+from uncharted import LOCAL, executar_auxiliar, preparar_jogo
+
+BASE = Path(__file__).resolve().parent
+BIN = "/usr/local/lib/codut-jogos/aplicativos.py"
+APPS = {
+    "arquivos": ("Arquivos", "system-file-manager"),
+    "steam": ("Steam", "steam"),
+    "uncharted": ("Uncharted", "applications-games"),
+    "spotify": ("Spotify", "spotify-client"),
+    "discord": ("Discord", "discord"),
+    "roblox": ("Roblox", "roblox"),
+}
+FLATPAKS = {"spotify": "com.spotify.Client", "discord": "com.discordapp.Discord",
+            "roblox": "org.vinegarhq.Sober", "steam-alternativa": "com.valvesoftware.Steam"}
+NOMES = {**{k: v[0] for k, v in APPS.items()}, "steam-alternativa": "Steam (Flatpak)"}
+
+
+def pergunta(titulo, mensagem):
+    return subprocess.run(["zenity", "--question", "--title", titulo, "--text", mensagem,
+                           "--no-markup", "--default-cancel"]).returncode == 0
+
+
+def executar_flatpak(chave):
+    app = FLATPAKS[chave]
+    if subprocess.run(["flatpak", "info", app], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+        if not pergunta(NOMES[chave], f"Instalar {NOMES[chave]} pelo Flathub nesta conta? O primeiro download pode incluir um ambiente de execução compartilhado."):
+            return
+        # Um terminal apresenta o progresso real e fecha quando a operação termina.
+        subprocess.run(["xterm", "-T", f"Instalar {NOMES[chave]}", "-e", str(BASE / "flatpak-instalar.sh"), app], check=True)
+    os.execlp("flatpak", "flatpak", "run", app)
+
+
+def instalar_entradas(destino):
+    destino.mkdir(parents=True, exist_ok=True)
+    linhas = []
+    for chave, (nome, tema) in APPS.items():
+        desenho = BASE / "icons" / (chave + ".svg")
+        icone = str(desenho) if desenho.is_file() else tema
+        entrada = destino / f"codut-{chave}.desktop"
+        entrada.write_text(f"[Desktop Entry]\nType=Application\nName={nome}\nIcon={icone}\nExec={BIN} {chave}\nTerminal=false\nCategories=Utility;\n", encoding="utf-8")
+        entrada.chmod(0o755)
+        linhas.append(f"{nome},{BIN} {chave},{icone}")
+    linhas.extend([f"Abrir jogo…,{BIN} abrir-jogo,applications-games", "^sep(Steam)", f"Abrir Big Picture,{BIN} bigpicture,steam",
+                   f"Steam alternativa (Flatpak),{BIN} steam-alternativa,steam",
+                   f"Diagnóstico da Steam,{BIN} diagnostico,utilities-terminal",
+                   "^sep(Sistema)", f"Atualizar pelo GitHub,{BIN} atualizar,system-software-update",
+                   f"Voltar ao Windows,{BIN} voltar,system-reboot"])
+    (BASE / "menu.csv").write_text("\n".join(linhas) + "\n", encoding="utf-8")
+
+
+def iniciar(chave):
+    if chave in FLATPAKS:
+        executar_flatpak(chave)
+    elif chave in ("steam", "bigpicture", "diagnostico"):
+        cmd = [sys.executable, str(BASE / "steam.py"), chave]
+        os.execv(cmd[0], cmd)
+    elif chave == "arquivos":
+        os.execlp("pcmanfm", "pcmanfm", "--profile=codut", str(Path.home()))
+    elif chave == "abrir-jogo":
+        escolha = subprocess.run(["zenity", "--file-selection", "--title=Escolha um jogo Linux ou atalho .desktop"], capture_output=True, text=True)
+        if escolha.returncode:
+            return
+        jogo = Path(escolha.stdout.rstrip("\n")).resolve(strict=True)
+        if not jogo.is_file():
+            raise ValueError("Selecione um arquivo de jogo.")
+        if jogo.suffix.lower() == ".desktop":
+            os.execlp("gio", "gio", "launch", str(jogo))
+        with jogo.open("rb") as arquivo:
+            if arquivo.read(4) != b"\x7fELF":
+                raise ValueError("Selecione um executável Linux, AppImage ou atalho .desktop. Para jogos Windows, adicione o executável à biblioteca Steam e selecione o Proton nas propriedades de compatibilidade.")
+        if not os.access(jogo, os.X_OK):
+            if not pergunta("Abrir jogo", f"Permitir a execução de {jogo.name} nesta conta?"):
+                return
+            jogo.chmod(jogo.stat().st_mode | 0o100)
+        os.chdir(jogo.parent)
+        os.execl(str(jogo), str(jogo))
+    elif chave == "atualizar":
+        os.execlp("xterm", "xterm", "-T", "Atualização do Codut Jogos", "-e", str(BASE / "atualizar-terminal.sh"))
+    elif chave == "voltar":
+        if pergunta("Voltar ao Windows", "Reiniciar no Windows agora? Salve a partida antes de confirmar."):
+            executar_auxiliar("voltar.py")
+    elif chave == "uncharted":
+        # Executado em processo separado. O desktop continua respondendo durante o download.
+        app, pasta = preparar_jogo()
+        aviso = LOCAL / ".pasta-indicada"
+        if not aviso.exists():
+            subprocess.run(["zenity", "--info", "--no-markup", "--title=Uncharted",
+                            "--text", f"Na aba Game, selecione a pasta abaixo. Depois escolha a campanha.\n\n{pasta}"])
+            aviso.touch()
+        os.chdir(LOCAL)
+        os.environ["BB_GAME_DIR"] = str(pasta)
+        os.execl(str(app), str(app))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("acao", choices=[*APPS, "abrir-jogo", "bigpicture", "diagnostico", "steam-alternativa", "atualizar", "voltar", "instalar-entradas"])
+    acao = parser.parse_args().acao
+    try:
+        if acao == "instalar-entradas":
+            instalar_entradas(Path("/usr/local/share/applications"))
+        else:
+            iniciar(acao)
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as erro:
+        subprocess.run(["zenity", "--error", "--no-markup", "--title=Codut Jogos", "--text", str(erro)])
+        sys.exit(1)

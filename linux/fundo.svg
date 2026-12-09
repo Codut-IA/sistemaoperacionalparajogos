@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="sky" x2=".95" y2=".16" gradientUnits="objectBoundingBox"><stop stop-color="#081320"/><stop offset=".55" stop-color="#102740"/><stop offset="1" stop-color="#143952"/></linearGradient>
+    <radialGradient id="light" cx=".73" cy=".53" r=".51"><stop stop-color="#315e78"/><stop offset="1" stop-color="#112338" stop-opacity="0"/></radialGradient>
+    <linearGradient id="steel" x1="0" y1=".75" x2=".95" y2=".12"><stop stop-color="#122a40"/><stop offset=".43" stop-color="#205575"/><stop offset=".68" stop-color="#3c8ea7"/><stop offset="1" stop-color="#8dd7d7"/></linearGradient>
+    <linearGradient id="face" x1=".2" y1="1" x2=".82" y2=".08"><stop stop-color="#153347"/><stop offset=".62" stop-color="#287595"/><stop offset="1" stop-color="#83c9ce"/></linearGradient>
+    <linearGradient id="fold" x1=".15" y1=".95" x2=".94" y2=".04"><stop stop-color="#0b1729"/><stop offset=".49" stop-color="#1b3a56"/><stop offset="1" stop-color="#416a80"/></linearGradient>
+    <linearGradient id="edge"><stop stop-color="#316179" stop-opacity="0"/><stop offset=".6" stop-color="#b1eff0"/><stop offset="1" stop-color="#a5e8e4" stop-opacity=".28"/></linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1920v1080H0z"/><path fill="url(#light)" d="M0 0h1920v1080H0z"/>
+  <path fill="#0b1a2a" opacity=".48" d="M550 1080 1380 382q24-20 47-6l455 269 38 435z"/>
+  <path fill="url(#steel)" d="M447 1080 1388 333q21-17 43-5l447 237-115 115-345-176L694 1080z"/>
+  <path fill="url(#fold)" d="m1418 504 345 176 115-115-76 156-320-140-687 499H694z"/>
+  <path fill="url(#face)" d="m775 1080 802-584q16-12 35-4l308 135v186l-299-114-549 381z"/>
+  <path fill="url(#fold)" d="m1072 1080 549-381 299 114v91l-281-91-410 267z"/>
+  <path fill="none" stroke="url(#edge)" stroke-width="2" d="m447 1080 941-747q21-17 43-5l447 237M775 1080l802-584q16-12 35-4l308 135"/>
+  <path fill="#0c1b2b" opacity=".58" d="m1376 1080 350-220 194 56v164z"/>
+</svg>
