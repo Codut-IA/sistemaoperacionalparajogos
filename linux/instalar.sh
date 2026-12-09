@@ -10,16 +10,14 @@ user=$(getent passwd 1000 | cut -d: -f1)
 case "$user" in ''|*[!a-zA-Z0-9_-]*) echo 'Crie a conta normal do Debian antes de instalar.' >&2; exit 1;; esac
 
 dpkg --add-architecture i386
+sh "$base/fontes.sh"
 apt-get -o Acquire::Retries=3 update
 if ! apt-cache policy steam-installer | grep -Eq 'Candidate: [[:digit:]]' ||
    ! apt-cache policy firmware-amd-graphics | grep -Eq 'Candidate: [[:digit:]]'; then
-    cat > /etc/apt/sources.list.d/codut-jogos.sources <<'SOURCES'
-Types: deb
-URIs: https://deb.debian.org/debian
-Suites: trixie
-Components: contrib non-free non-free-firmware
-Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
-SOURCES
+    # Espelho personalizado sem contrib. Use a chave oficial instalada no Debian.
+    key=/usr/share/keyrings/debian-archive-keyring.pgp
+    [ -e "$key" ] || key=/usr/share/keyrings/debian-archive-keyring.gpg
+    printf 'Types: deb\nURIs: https://deb.debian.org/debian\nSuites: trixie\nComponents: main contrib non-free non-free-firmware\nSigned-By: %s\n' "$key" > /etc/apt/sources.list.d/codut-jogos.sources
     apt-get -o Acquire::Retries=3 update
 fi
 xargs -a "$base/pacotes.txt" apt-get -o Acquire::Retries=3 install -y --no-install-recommends
