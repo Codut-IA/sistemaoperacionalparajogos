@@ -27,12 +27,14 @@ jobs:
               done
               return 1
           }
-          flatpak info --show-version com.google.Chrome
+          resultado=0
+          flatpak info com.google.Chrome
           PYTHONPATH=linux python3 -c 'import aplicativos; aplicativos.executar_flatpak("chrome")' > /tmp/chrome.log 2>&1 &
-          esperar_janela 'google-chrome' || { cat /tmp/chrome.log; exit 1; }
+          esperar_janela 'google-chrome' || { cat /tmp/chrome.log; resultado=1; }
           flatpak kill com.google.Chrome || true
-          flatpak info --show-version com.usebottles.bottles
+          flatpak info com.usebottles.bottles
           PYTHONPATH=linux python3 -c 'import aplicativos; aplicativos.iniciar("bottles")' > /tmp/bottles.log 2>&1 &
-          esperar_janela 'bottles' || { cat /tmp/bottles.log; exit 1; }
+          esperar_janela 'bottles' || { cat /tmp/bottles.log; resultado=1; }
           flatpak kill com.usebottles.bottles || true
+          exit "$resultado"
           GUI
