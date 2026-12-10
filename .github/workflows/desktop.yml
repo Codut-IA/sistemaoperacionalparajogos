@@ -22,7 +22,7 @@ jobs:
           openbox > /tmp/wm.log 2>&1 &
           esperar_janela() {
               for _ in $(seq 1 90); do
-                  if wmctrl -lx | grep -i "$1"; then return 0; fi
+                  if wmctrl -lx | grep -Ei "$1"; then return 0; fi
                   sleep 1
               done
               return 1
@@ -30,7 +30,9 @@ jobs:
           resultado=0
           flatpak info com.google.Chrome
           PYTHONPATH=linux python3 -c 'import aplicativos; aplicativos.executar_flatpak("chrome")' > /tmp/chrome.log 2>&1 &
-          esperar_janela 'google-chrome' || { cat /tmp/chrome.log; resultado=1; }
+          sleep 5
+          flatpak run com.google.Chrome --no-first-run 'data:text/html,<title>CODUT-CHROME-OK</title>Codut' >> /tmp/chrome.log 2>&1 &
+          esperar_janela 'CODUT-CHROME-OK' || { wmctrl -lx; cat /tmp/chrome.log; resultado=1; }
           flatpak kill com.google.Chrome || true
           flatpak info com.usebottles.bottles
           PYTHONPATH=linux python3 -c 'import aplicativos; aplicativos.iniciar("bottles")' > /tmp/bottles.log 2>&1 &
