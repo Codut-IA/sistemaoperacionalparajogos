@@ -17,8 +17,10 @@ APPS = {
     "roblox": ("Roblox", "roblox"),
 }
 FLATPAKS = {"spotify": "com.spotify.Client", "discord": "com.discordapp.Discord",
-            "roblox": "org.vinegarhq.Sober", "steam-alternativa": "com.valvesoftware.Steam"}
-NOMES = {**{k: v[0] for k, v in APPS.items()}, "steam-alternativa": "Steam (Flatpak)"}
+            "roblox": "org.vinegarhq.Sober", "steam-alternativa": "com.valvesoftware.Steam",
+            "chrome": "com.google.Chrome", "bottles": "com.usebottles.bottles"}
+NOMES = {**{k: v[0] for k, v in APPS.items()}, "steam-alternativa": "Steam (Flatpak)",
+         "chrome": "Google Chrome", "bottles": "Programas Windows (Bottles)"}
 
 
 def pergunta(titulo, mensagem):
@@ -26,14 +28,22 @@ def pergunta(titulo, mensagem):
                            "--no-markup", "--default-cancel"]).returncode == 0
 
 
-def executar_flatpak(chave):
+def executar_flatpak(chave, arquivo=None):
     app = FLATPAKS[chave]
     if subprocess.run(["flatpak", "info", app], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
-        if not pergunta(NOMES[chave], f"Instalar {NOMES[chave]} pelo Flathub nesta conta? O primeiro download pode incluir um ambiente de execução compartilhado."):
+        mensagem = f"Instalar {NOMES[chave]} pelo Flathub nesta conta? O primeiro download pode incluir um ambiente de execução compartilhado."
+        if chave == "bottles":
+            mensagem += " Na primeira abertura, conclua a configuração e crie um ambiente do tipo Aplicativo. Depois selecione o instalador novamente."
+        if not pergunta(NOMES[chave], mensagem):
             return
         # Um terminal apresenta o progresso real e fecha quando a operação termina.
         subprocess.run(["xterm", "-T", f"Instalar {NOMES[chave]}", "-e", str(BASE / "flatpak-instalar.sh"), app], check=True)
-    os.execlp("flatpak", "flatpak", "run", app)
+        if subprocess.run(["flatpak", "info", app], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+            raise RuntimeError(f"A instalação de {NOMES[chave]} não foi concluída.")
+    if arquivo is not None:
+        os.execlp("flatpak", "flatpak", "run", "--file-forwarding", app, "-e", "@@", str(arquivo), "@@")
+    else:
+        os.execlp("flatpak", "flatpak", "run", app)
 
 
 def instalar_entradas(destino):
@@ -46,15 +56,29 @@ def instalar_entradas(destino):
         entrada.write_text(f"[Desktop Entry]\nType=Application\nName={nome}\nIcon={icone}\nExec={BIN} {chave}\nTerminal=false\nCategories=Utility;\n", encoding="utf-8")
         entrada.chmod(0o755)
         linhas.append(f"{nome},{BIN} {chave},{icone}")
+    windows = BASE / "windows.py"
+    (destino / "codut-windows.desktop").write_text(
+        f"[Desktop Entry]\nType=Application\nName=Abrir com Codut Windows\nExec={windows} %f\n"
+        "Icon=application-x-executable\nTerminal=false\nCategories=Utility;\n"
+        "MimeType=application/x-msdownload;application/vnd.microsoft.portable-executable;"
+        "application/x-dosexec;application/x-ms-dos-executable;application/x-msi;\n",
+        encoding="utf-8")
     linhas.extend([f"Abrir jogo…,{BIN} abrir-jogo,applications-games", "^sep(Steam)", f"Abrir Big Picture,{BIN} bigpicture,steam",
                    f"Steam alternativa (Flatpak),{BIN} steam-alternativa,steam",
                    f"Diagnóstico da Steam,{BIN} diagnostico,utilities-terminal",
+                   "^sep(Programas)", f"Google Chrome,{BIN} chrome,web-browser",
+                   f"Programas Windows (Bottles),{BIN} bottles,applications-other",
+                   f"Abrir EXE ou MSI…,{windows},application-x-executable",
+                   f"Criar pacote Debian…,{windows} --empacotar,package-x-generic",
+                   f"Instaladores empacotados…,{windows} --instalados,folder",
                    "^sep(Sistema)", f"Atualizar pelo GitHub,{BIN} atualizar,system-software-update",
                    f"Voltar ao Windows,{BIN} voltar,system-reboot"])
     (BASE / "menu.csv").write_text("\n".join(linhas) + "\n", encoding="utf-8")
 
 
 def iniciar(chave):
+    if chave == "chrome" and os.access("/usr/bin/google-chrome-stable", os.X_OK):
+        os.execl("/usr/bin/google-chrome-stable", "google-chrome-stable")
     if chave in FLATPAKS:
         executar_flatpak(chave)
     elif chave in ("steam", "bigpicture", "diagnostico"):
@@ -102,7 +126,7 @@ def iniciar(chave):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("acao", choices=[*APPS, "abrir-jogo", "bigpicture", "diagnostico", "steam-alternativa", "atualizar", "voltar", "instalar-entradas"])
+    parser.add_argument("acao", choices=[*APPS, "abrir-jogo", "bigpicture", "diagnostico", "steam-alternativa", "chrome", "bottles", "atualizar", "voltar", "instalar-entradas"])
     acao = parser.parse_args().acao
     try:
         if acao == "instalar-entradas":

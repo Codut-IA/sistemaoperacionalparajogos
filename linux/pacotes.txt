@@ -10,6 +10,7 @@ gvfs
 xdg-user-dirs
 xdg-utils
 shared-mime-info
+desktop-file-utils
 mousepad
 viewnior
 mpv

@@ -13,7 +13,7 @@ git clone --depth=1 https://github.com/Codut-IA/sistemaoperacionalparajogos.git 
 sudo sh "$HOME/codut-atualizacao/linux/instalar.sh"
 ```
 
-Se você definiu uma senha para root ao instalar o Debian e a sua conta não usa sudo, entre com `su -` e execute a instalação como root, passando o caminho completo do script da sua conta. Ao terminar, salve a partida e reinicie o Debian ou finalize a sessão gráfica. Em versões seguintes, use **Iniciar → Atualizar pelo GitHub**, ou `sudo codut-atualizar`. O atualizador consulta a branch `main`, aplica a revisão e informa o commit instalado. A atualização de software usa o Linux já instalado no SSD.
+Se você definiu uma senha para root ao instalar o Debian e a sua conta não usa sudo, entre com `su -` e execute a instalação como root, passando o caminho completo do script da sua conta. Ao terminar, salve a partida e reinicie o Debian ou finalize a sessão gráfica. Em versões seguintes, use **Iniciar → Atualizar pelo GitHub**, ou `sudo codut-atualizar`. Se a conta de jogos tiver sudo restrito, execute `su -c /usr/local/sbin/codut-atualizar` no console e informe a senha de root do Debian. O atualizador consulta a branch `main`, aplica a revisão e informa o commit instalado. A atualização de software usa o Linux já instalado no SSD.
 
 Para uma instalação nova em dual boot, siga o [guia do pendrive](LEIA-PRIMEIRO.md).
 
@@ -29,6 +29,16 @@ Para uma instalação nova em dual boot, siga o [guia do pendrive](LEIA-PRIMEIRO
 | Ouvir música e conversar | **Spotify** e **Discord** oferecem instalar o Flatpak na primeira abertura. O instalador mostra o progresso. |
 | Jogar Roblox | **Roblox** usa o Sober pelo Flathub. É uma integração comunitária do Player para Linux. [Compatibilidade do Sober](https://vinegarhq.org/Sober/Installation.html) |
 | Voltar à tela de entrada do Windows | Salve o jogo e selecione **Iniciar → Voltar ao Windows**. |
+
+## Programas Windows e Chrome
+
+- **Google Chrome** no menu Iniciar abre o Chrome para Linux. Se o pacote oficial já estiver instalado, o atalho usa essa instalação. Caso contrário, oferece o pacote comunitário do [Flathub](https://flathub.org/apps/com.google.Chrome).
+- **Programas Windows (Bottles)** oferece a instalação do [Bottles](https://docs.usebottles.com/getting-started/installation) na sua conta. Na primeira abertura, conclua a configuração, clique em **+**, dê um nome ao ambiente e escolha **Application / Aplicativo**. É possível criar ambientes separados para programas com dependências diferentes.
+- **Abrir EXE ou MSI** permite escolher um instalador ou executável portátil e o ambiente em que ele vai rodar. Também funciona por **Arquivos → Abrir com → Abrir com Codut Windows**. Se a primeira abertura mostrar o assistente do Bottles, conclua a configuração e selecione o instalador de novo. Depois de instalar, abra **Programas Windows (Bottles) → seu ambiente → Programas**. Se o aplicativo não tiver criado um atalho, use a opção do Bottles para adicionar o executável instalado. [Programas no Bottles](https://docs.usebottles.com/bottles/programs)
+- **Criar pacote Debian** gera um `.deb` para o Codut Jogos a partir de um único `.exe` ou `.msi` autossuficiente. Escolha o instalador e onde salvar. O pacote inclui o arquivo original e uma entrada Linux que o abre via Bottles. O empacotamento preserva o binário Windows. A compatibilidade depende do Wine e das dependências de cada aplicativo. Para instaladores com arquivos auxiliares como `.cab` ou `.bin`, copie o conjunto para o disco C: do ambiente e abra o instalador dentro do Bottles.
+- Para usar um pacote gerado, instale o `.deb` no Codut como administrador com `apt install /caminho/arquivo.deb`, substituindo o caminho pelo arquivo salvo. Na conta de jogos, abra **Iniciar → Instaladores empacotados**, selecione o instalador e siga o assistente. O Debian instala os arquivos, e o instalador Windows só roda quando a conta de jogos o abre. Remover o pacote pelo APT remove essa cópia do instalador. Os programas e dados do ambiente são gerenciados pelo Bottles.
+
+Chrome e Bottles só são instalados ou iniciados quando solicitados. Na primeira instalação, o Flatpak informa quais componentes serão baixados. Para jogos já configurados na Steam, continue usando o Proton pela biblioteca.
 
 ## Quando a Steam instala e não abre
 
