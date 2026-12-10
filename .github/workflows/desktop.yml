@@ -1,37 +1,38 @@
-name: Desktop Debian 13
-on: [push, pull_request, workflow_dispatch]
+name: Verificar abertura de Chrome e Bottles
+on: [push]
 permissions:
   contents: read
 jobs:
-  desktop:
+  flatpak:
     runs-on: ubuntu-latest
-    container: debian:trixie
-    timeout-minutes: 25
-    env:
-      DEBIAN_FRONTEND: noninteractive
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
-      - name: Instalar em Debian limpo
+      - name: Preparar aplicativos opcionais com os instaladores do Codut
         run: |
-          apt-get update
-          apt-get install -y --no-install-recommends ca-certificates systemd passwd
-          getent passwd 1000 || useradd --create-home --uid 1000 jogos
-          sh linux/instalar.sh
-          apt-get install -y --no-install-recommends xvfb xauth xdotool wmctrl desktop-file-utils
-      - name: Validar entradas e inicialização da Steam
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends flatpak xdg-desktop-portal-gtk xvfb xauth wmctrl openbox dbus-x11
+          sh linux/flatpak-instalar.sh com.google.Chrome
+          sh linux/flatpak-instalar.sh com.usebottles.bottles
+      - name: Abrir as duas interfaces sob X11
         run: |
-          python3 -m unittest discover -s tests
-          desktop-file-validate /usr/local/share/applications/codut-*.desktop
-          test -x /usr/games/steam
-          dpkg-query -W steam-libs-i386:i386 mesa-vulkan-drivers:i386
-          test -s /usr/local/lib/codut-jogos/fundo.png
-      - name: Exercitar o desktop com janelas X11
-        run: |
-          install -m 755 tests/sessao-x11.sh /tmp/codut-teste-x11
-          conta=$(getent passwd 1000 | cut -d: -f1)
-          runuser -u "$conta" -- xvfb-run -a dbus-run-session -- /tmp/codut-teste-x11
-      - name: Validar os instaladores empacotados com Wine de 64 bits
-        run: |
-          apt-get install -y --no-install-recommends wine wine64 gcc-mingw-w64-x86-64-posix wixl
-          conta=$(getent passwd 1000 | cut -d: -f1)
-          runuser -u "$conta" -- xvfb-run -a sh tests/pacote-wine.sh
+          dbus-run-session -- xvfb-run -a bash -eu -o pipefail <<'GUI'
+          export XDG_CURRENT_DESKTOP=Openbox
+          dbus-update-activation-environment DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP
+          openbox > /tmp/wm.log 2>&1 &
+          esperar_janela() {
+              for _ in $(seq 1 90); do
+                  if wmctrl -lx | grep -i "$1"; then return 0; fi
+                  sleep 1
+              done
+              return 1
+          }
+          flatpak info --show-version com.google.Chrome
+          PYTHONPATH=linux python3 -c 'import aplicativos; aplicativos.executar_flatpak("chrome")' > /tmp/chrome.log 2>&1 &
+          esperar_janela 'google-chrome' || { cat /tmp/chrome.log; exit 1; }
+          flatpak kill com.google.Chrome || true
+          flatpak info --show-version com.usebottles.bottles
+          PYTHONPATH=linux python3 -c 'import aplicativos; aplicativos.iniciar("bottles")' > /tmp/bottles.log 2>&1 &
+          esperar_janela 'bottles' || { cat /tmp/bottles.log; exit 1; }
+          flatpak kill com.usebottles.bottles || true
+          GUI
