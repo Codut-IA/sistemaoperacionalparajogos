@@ -30,3 +30,15 @@ jobs:
           install -m 755 tests/sessao-x11.sh /tmp/codut-teste-x11
           conta=$(getent passwd 1000 | cut -d: -f1)
           runuser -u "$conta" -- xvfb-run -a dbus-run-session -- /tmp/codut-teste-x11
+      - name: Obter versão anterior para comparar a reabertura
+        uses: actions/checkout@v4
+        with:
+          ref: 0639f202459865b7acd1cce449439f86703739f5
+          path: anterior
+          persist-credentials: false
+      - name: Medir reabertura do Uncharted no Debian
+        run: |
+          uname -m
+          cat /etc/debian_version
+          python3 --version
+          python3 tests/medir-reabertura.py anterior .
