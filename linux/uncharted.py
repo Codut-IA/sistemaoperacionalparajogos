@@ -1,12 +1,7 @@
 #!/usr/bin/python3
-import hashlib
-import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
-import tempfile
-import urllib.request
 
 BASE = Path("/usr/local/lib/codut-jogos")
 ORIGEM = Path("/mnt/codut-windows/Program Files (x86)/DODI-Repacks/Uncharted The Nathan Drake Collection/Game")
@@ -29,10 +24,16 @@ def preparar_jogo():
     for nome in ("eboot.bin", "big2-ps4_Shipping.elf", "big3-ps4_Shipping.elf", "sce_discmap.plt",
                  "sce_module", "sce_sys", "shareddata", "u1data", "u2data", "u3data"):
         fonte, link = ORIGEM / nome, espelho / nome
-        if fonte.exists() and not os.path.lexists(link):
+        if not os.path.lexists(link) and fonte.exists():
             link.symlink_to(fonte, target_is_directory=fonte.is_dir())
     app = LOCAL / NOME
     if not app.is_file():
+        import hashlib
+        import json
+        import shutil
+        import tempfile
+        import urllib.request
+
         cabecalho = {"User-Agent": "Codut-Jogos", "Accept": "application/vnd.github+json"}
         with urllib.request.urlopen(urllib.request.Request(FONTE, headers=cabecalho), timeout=35) as resposta:
             release = json.load(resposta)
