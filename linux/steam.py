@@ -5,7 +5,6 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-import time
 
 STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "codut-jogos"
 LOG = STATE / "steam.log"
@@ -47,30 +46,24 @@ def lancar(modo):
     STATE.mkdir(parents=True, exist_ok=True)
     if LOG.is_file() and LOG.stat().st_size > 2 * 1024 * 1024:
         LOG.replace(LOG.with_suffix(".anterior.log"))
-    with LOG.open("a", encoding="utf-8") as arquivo:
-        print(time.strftime("\n[%Y-%m-%d %H:%M:%S]"), *cmd, file=arquivo, flush=True)
-        p = subprocess.run(cmd, stdout=arquivo, stderr=subprocess.STDOUT)
-    if p.returncode:
-        raise RuntimeError(f"A Steam encerrou com código {p.returncode}. Consulte Diagnóstico da Steam no menu Iniciar.\n\n{LOG}")
-    # A Steam pode entregar o pedido a um cliente existente e retornar com sucesso.
-    if subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "steam"], stdout=subprocess.DEVNULL).returncode:
-        # Uma saída normal após horas de jogo não é falha de inicialização.
-        return False
-    return True
+    # O shell substitui o Python antes de iniciar o cliente e espera pelo seu término.
+    supervisor = Path(__file__).with_name("steam-sessao.sh")
+    os.execl("/bin/sh", "sh", str(supervisor), str(LOG), *cmd)
 
 
-if __name__ == "__main__":
-    modo = sys.argv[1] if len(sys.argv) > 1 else "steam"
+def main(modo):
     try:
         if modo == "diagnostico":
             subprocess.run(["zenity", "--text-info", "--title=Diagnóstico da Steam", "--width=820", "--height=550"],
                            input=diagnostico(), text=True)
         else:
-            inicio = time.monotonic()
-            if not lancar(modo) and time.monotonic() - inicio < 12:
-                raise RuntimeError("A Steam terminou antes de abrir uma janela. Consulte Diagnóstico da Steam ou abra Steam alternativa (Flatpak) pelo menu Iniciar.")
+            lancar(modo)
     except (OSError, RuntimeError, subprocess.SubprocessError) as erro:
         print(erro, file=sys.stderr)
         if os.environ.get("DISPLAY"):
             subprocess.run(["zenity", "--error", "--no-markup", "--title=Steam", "--text", str(erro)])
         sys.exit(1)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else "steam")

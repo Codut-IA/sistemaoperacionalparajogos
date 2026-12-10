@@ -1,6 +1,7 @@
 import importlib.util
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -26,14 +27,24 @@ class Desktop(unittest.TestCase):
                 steam.comando("steam")
 
     @unittest.skipIf(os.name == "nt", "Exercita processos Linux")
-    def test_cliente_que_falha_deixa_log(self):
+    def test_resultados_do_cliente_e_repasse_dos_argumentos(self):
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp)
-            log = state / "steam.log"
-            with patch.dict(os.environ, DISPLAY=":88"), patch.object(steam, "STATE", state), patch.object(steam, "LOG", log), patch.object(steam, "comando", return_value=["sh", "-c", "echo erro-do-cliente >&2; exit 17"]):
-                with self.assertRaisesRegex(RuntimeError, "17"):
-                    steam.lancar("steam")
-                self.assertIn("erro-do-cliente", log.read_text())
+            for nome, corpo in {"zenity": "exit 0", "pgrep": 'exit "$EXISTENTE"',
+                                "cliente de teste": 'echo "$1: saída do cliente" >&2; exit "$CLIENTE"'}.items():
+                script = state / nome
+                script.write_text("#!/bin/sh\n" + corpo + "\n")
+                script.chmod(0o755)
+            env = dict(os.environ, PATH=tmp + os.pathsep + os.environ["PATH"], XDG_STATE_HOME=tmp, DISPLAY=":teste")
+            entrada = "import steam; steam.comando = lambda modo: ['cliente de teste', '-gamepadui']; steam.main('bigpicture')"
+            for cliente, existente, esperado, aviso in [(17, 1, 1, "código 17"), (0, 1, 1, "antes de abrir"), (0, 0, 0, "")]:
+                with self.subTest(cliente=cliente, existente=existente):
+                    r = subprocess.run([sys.executable, "-c", entrada], cwd=LINUX,
+                                       env=dict(env, CLIENTE=str(cliente), EXISTENTE=str(existente)),
+                                       capture_output=True, text=True, timeout=10)
+                    self.assertEqual(r.returncode, esperado, r.stderr)
+                    self.assertIn(aviso, r.stderr)
+                    self.assertIn("-gamepadui: saída do cliente", (state / "codut-jogos/steam.log").read_text())
 
     def test_atalhos_e_menu_usam_acoes_existentes(self):
         with tempfile.TemporaryDirectory() as tmp:

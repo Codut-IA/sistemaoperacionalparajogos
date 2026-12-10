@@ -24,7 +24,7 @@ xargs -a "$base/pacotes.txt" apt-get -o Acquire::Retries=3 install -y --no-insta
 
 dest=/usr/local/lib/codut-jogos
 install -d -m 755 "$dest/icons" /etc/lightdm/lightdm.conf.d /usr/share/xsessions /etc/sudoers.d /usr/local/sbin /usr/share/xdg-desktop-portal
-for f in sessao.sh aplicativos.py steam.py uncharted.py vincular.py voltar.py flatpak-instalar.sh menu.sh atualizar-terminal.sh; do
+for f in sessao.sh aplicativos.py steam.py steam-sessao.sh uncharted.py vincular.py voltar.py flatpak-instalar.sh menu.sh atualizar-terminal.sh; do
     install -m 755 "$base/$f" "$dest/$f"
 done
 for f in openbox.xml tint2rc jgmenurc desktop-items.conf; do install -m 644 "$base/$f" "$dest/$f"; done

@@ -6,8 +6,6 @@ from pathlib import Path
 import subprocess
 import sys
 
-from uncharted import LOCAL, executar_auxiliar, preparar_jogo
-
 BASE = Path(__file__).resolve().parent
 BIN = "/usr/local/lib/codut-jogos/aplicativos.py"
 APPS = {
@@ -60,8 +58,8 @@ def iniciar(chave):
     if chave in FLATPAKS:
         executar_flatpak(chave)
     elif chave in ("steam", "bigpicture", "diagnostico"):
-        cmd = [sys.executable, str(BASE / "steam.py"), chave]
-        os.execv(cmd[0], cmd)
+        from steam import main as abrir_steam
+        abrir_steam(chave)
     elif chave == "arquivos":
         os.execlp("pcmanfm", "pcmanfm", "--profile=codut", str(Path.home()))
     elif chave == "abrir-jogo":
@@ -86,8 +84,10 @@ def iniciar(chave):
         os.execlp("xterm", "xterm", "-T", "Atualização do Codut Jogos", "-e", str(BASE / "atualizar-terminal.sh"))
     elif chave == "voltar":
         if pergunta("Voltar ao Windows", "Reiniciar no Windows agora? Salve a partida antes de confirmar."):
+            from uncharted import executar_auxiliar
             executar_auxiliar("voltar.py")
     elif chave == "uncharted":
+        from uncharted import LOCAL, preparar_jogo
         # Executado em processo separado. O desktop continua respondendo durante o download.
         app, pasta = preparar_jogo()
         aviso = LOCAL / ".pasta-indicada"
