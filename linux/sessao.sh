@@ -1,6 +1,8 @@
 #!/bin/sh
 set -u
 base=/usr/local/lib/codut-jogos
+# Preferência GTK desta sessão. A configuração pessoal continua tendo precedência.
+export XDG_CONFIG_DIRS="$base/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
 export XDG_CURRENT_DESKTOP=Codut
 export XDG_SESSION_DESKTOP=codut-jogos
 if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
@@ -52,7 +54,7 @@ dbus-update-activation-environment --systemd DISPLAY XDG_CURRENT_DESKTOP XDG_SES
 if [ -n "${XAUTHORITY:-}" ]; then dbus-update-activation-environment --systemd XAUTHORITY || true; fi
 tint2 -c "$base/tint2rc" &
 barra=$!
-xsetroot -solid '#101e34'
+xsetroot -solid '#101420'
 xset s off
 xset -dpms 2>/dev/null || true
 

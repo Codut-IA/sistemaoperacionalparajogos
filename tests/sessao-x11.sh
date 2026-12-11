@@ -35,11 +35,57 @@ esperar() {
 }
 esperar sh -c 'wmctrl -m | grep -qi Openbox'
 esperar sh -c 'pgrep -u "$(id -u)" -x tint2 >/dev/null'
-"$base/aplicativos.py" arquivos &
-esperar sh -c 'wmctrl -lx | grep -i pcmanfm | grep -iv desktop | grep -q .'
 xterm -T CODUT-TESTE &
 esperar sh -c 'wmctrl -l | grep -q CODUT-TESTE'
+# A primeira tarefa visível é o xterm. Minimizar/restaurar confirma o alvo do clique.
+altura=$(xdotool getdisplaygeometry | cut -d' ' -f2)
+linha=$((altura - 24))
+janela=$(xdotool search --name '^CODUT-TESTE
+xdotool key alt+F4
+esperar sh -c '! wmctrl -l | grep -q CODUT-TESTE'
+menu_visivel() {
+    xdotool search --onlyvisible --class jgmenu >/dev/null 2>&1
+}
+# Abrir pelo botão real do painel, depois pelo atalho de teclado.
+xdotool mousemove 36 "$linha" click 1
+esperar menu_visivel
+if [ -n "${CODUT_PREVIA:-}" ]; then
+    scrot -o "$CODUT_PREVIA"
+fi
+xdotool key Escape
+esperar sh -c '! pgrep -u "$(id -u)" -x jgmenu >/dev/null'
+xdotool key super+space
+esperar menu_visivel
+xdotool key Escape
+esperar sh -c '! pgrep -u "$(id -u)" -x jgmenu >/dev/null'
+# Chegar à primeira ação de Programas Windows pelo teclado, sem executar Bottles.
+jgmenu --simple --no-spawn --config-file="$base/jgmenurc" --csv-file="$base/menu.csv" > "$tmp/escolha" &
+menu=$!
+esperar menu_visivel
+xdotool key --delay 100 End Up Up Right Home Return
+esperar sh -c 'test -s "$1"' sh "$tmp/escolha"
+wait "$menu"
+grep -Fx "$base/aplicativos.py bottles" "$tmp/escolha"
+
+xdotool key super+e
+esperar sh -c 'wmctrl -lx | grep -i pcmanfm | grep -iv desktop | grep -q .'
+if [ "$modo" = estado-bloqueado ]; then
+    test -f "$XDG_STATE_HOME/codut-jogos"
+    grep -q 'Codut Jogos: a criação dos atalhos será tentada' "$HOME/.xsession-errors"
+else
+    test -f "$tmp/Desktop/codut-uncharted.desktop"
+    test -f "$XDG_STATE_HOME/codut-jogos/atalhos-v2"
+fi
+openbox --exit
+wait "$session"
+session=''
+echo "Sessão X11 ($modo), painel, arquivos, menu, Alt+F4 e saída normal verificados."
+ | tail -1)
 wmctrl -a CODUT-TESTE
+xdotool mousemove 230 "$linha" click 3 click 1
+esperar sh -c 'xprop -id "$1" _NET_WM_STATE | grep -q _NET_WM_STATE_HIDDEN' sh "$janela"
+xdotool click 1
+esperar sh -c '[ "$(xdotool getactivewindow)" = "$1" ]' sh "$janela"
 xdotool key alt+F4
 esperar sh -c '! wmctrl -l | grep -q CODUT-TESTE'
 xdotool key super+space

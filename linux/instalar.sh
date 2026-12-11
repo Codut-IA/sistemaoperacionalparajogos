@@ -28,6 +28,8 @@ for f in sessao.sh aplicativos.py windows.py steam.py steam-sessao.sh uncharted.
     install -m 755 "$base/$f" "$dest/$f"
 done
 for f in openbox.xml tint2rc jgmenurc desktop-items.conf; do install -m 644 "$base/$f" "$dest/$f"; done
+install -D -m 644 "$base/themerc" /usr/local/share/themes/Codut-Noite/openbox-3/themerc
+install -D -m 644 "$base/gtk-settings.ini" "$dest/xdg/gtk-3.0/settings.ini"
 install -m 644 "$base"/icons/*.svg "$dest/icons/"
 rsvg-convert -w 1920 -h 1080 -o "$dest/fundo.novo.png" "$base/fundo.svg"
 mv "$dest/fundo.novo.png" "$dest/fundo.png"

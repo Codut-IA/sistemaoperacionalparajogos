@@ -2,7 +2,7 @@
 <openbox_config xmlns="http://openbox.org/3.4/rc">
   <focus><focusNew>yes</focusNew><followMouse>no</followMouse><raiseOnFocus>yes</raiseOnFocus></focus>
   <desktops><number>1</number></desktops>
-  <theme><name>Onyx</name><titleLayout>NLIMC</titleLayout></theme>
+  <theme><name>Codut-Noite</name><titleLayout>NLIMC</titleLayout></theme>
   <placement><policy>Smart</policy><center>yes</center><monitor>Primary</monitor></placement>
   <keyboard>
     <keybind key="A-F4"><action name="Close"/></keybind>

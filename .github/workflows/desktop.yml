@@ -17,7 +17,7 @@ jobs:
           apt-get install -y --no-install-recommends ca-certificates systemd passwd
           getent passwd 1000 || useradd --create-home --uid 1000 jogos
           sh linux/instalar.sh
-          apt-get install -y --no-install-recommends xvfb xauth xdotool wmctrl desktop-file-utils
+          apt-get install -y --no-install-recommends xvfb xauth xdotool wmctrl desktop-file-utils scrot
       - name: Validar entradas e inicialização da Steam
         run: |
           python3 -m unittest discover -s tests
@@ -30,8 +30,18 @@ jobs:
           install -m 755 tests/sessao-x11.sh /tmp/codut-teste-x11
           conta=$(getent passwd 1000 | cut -d: -f1)
           for modo in normal estado-bloqueado; do
-            runuser -u "$conta" -- xvfb-run -a dbus-run-session -- /tmp/codut-teste-x11 "$modo"
+            tela=1366x768x24
+            if [ "$modo" = estado-bloqueado ]; then tela=800x600x24; fi
+            runuser -u "$conta" -- env CODUT_PREVIA="/tmp/codut-noite-$modo.jpg" \
+              xvfb-run -a -s "-screen 0 $tela" dbus-run-session -- /tmp/codut-teste-x11 "$modo"
           done
+      - name: Guardar prévias da sessão X11
+        uses: actions/upload-artifact@v4
+        with:
+          name: codut-noite-x11
+          path: /tmp/codut-noite-*.jpg
+          if-no-files-found: error
+          retention-days: 7
       - name: Validar os instaladores empacotados com Wine de 64 bits
         run: |
           apt-get install -y --no-install-recommends wine wine64 gcc-mingw-w64-x86-64-posix wixl

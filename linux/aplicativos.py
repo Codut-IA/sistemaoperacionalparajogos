@@ -48,14 +48,14 @@ def executar_flatpak(chave, arquivo=None):
 
 def instalar_entradas(destino):
     destino.mkdir(parents=True, exist_ok=True)
-    linhas = []
+    atalhos = {}
     for chave, (nome, tema) in APPS.items():
         desenho = BASE / "icons" / (chave + ".svg")
         icone = str(desenho) if desenho.is_file() else tema
         entrada = destino / f"codut-{chave}.desktop"
         entrada.write_text(f"[Desktop Entry]\nType=Application\nName={nome}\nIcon={icone}\nExec={BIN} {chave}\nTerminal=false\nCategories=Utility;\n", encoding="utf-8")
         entrada.chmod(0o755)
-        linhas.append(f"{nome},{BIN} {chave},{icone}")
+        atalhos[chave] = f"{nome},{BIN} {chave},{icone}"
     windows = BASE / "windows.py"
     (destino / "codut-windows.desktop").write_text(
         f"[Desktop Entry]\nType=Application\nName=Abrir com Codut Windows\nExec={windows} %f\n"
@@ -63,16 +63,25 @@ def instalar_entradas(destino):
         "MimeType=application/x-msdownload;application/vnd.microsoft.portable-executable;"
         "application/x-dosexec;application/x-ms-dos-executable;application/x-msi;\n",
         encoding="utf-8")
-    linhas.extend([f"Abrir jogo…,{BIN} abrir-jogo,applications-games", "^sep(Steam)", f"Abrir Big Picture,{BIN} bigpicture,steam",
-                   f"Steam alternativa (Flatpak),{BIN} steam-alternativa,steam",
-                   f"Diagnóstico da Steam,{BIN} diagnostico,utilities-terminal",
-                   "^sep(Programas)", f"Google Chrome,{BIN} chrome,web-browser",
-                   f"Programas Windows (Bottles),{BIN} bottles,applications-other",
-                   f"Abrir EXE ou MSI…,{windows},application-x-executable",
-                   f"Criar pacote Debian…,{windows} --empacotar,package-x-generic",
-                   f"Instaladores empacotados…,{windows} --instalados,folder",
-                   "^sep(Sistema)", f"Atualizar pelo GitHub,{BIN} atualizar,system-software-update",
-                   f"Voltar ao Windows,{BIN} voltar,system-reboot"])
+    linhas = [
+        "^sep(Jogos)", atalhos["steam"], atalhos["uncharted"], atalhos["roblox"],
+        f"Abrir jogo…,{BIN} abrir-jogo,applications-games",
+        "^sep(Área de trabalho)", atalhos["arquivos"],
+        "Aplicativos,^checkout(aplicativos),applications-other",
+        "Opções da Steam,^checkout(steam),applications-games",
+        "Programas Windows,^checkout(windows),application-x-executable",
+        "^sep()", f"Atualizar pelo GitHub,{BIN} atualizar,system-software-update",
+        f"Voltar ao Windows,{BIN} voltar,system-reboot",
+        "^tag(aplicativos)", atalhos["spotify"], atalhos["discord"],
+        f"Google Chrome,{BIN} chrome,web-browser",
+        "^tag(steam)", f"Abrir Big Picture,{BIN} bigpicture,steam",
+        f"Steam alternativa (Flatpak),{BIN} steam-alternativa,steam",
+        f"Diagnóstico da Steam,{BIN} diagnostico,utilities-terminal",
+        "^tag(windows)", f"Programas Windows (Bottles),{BIN} bottles,applications-other",
+        f"Abrir EXE ou MSI…,{windows},application-x-executable",
+        f"Criar pacote Debian…,{windows} --empacotar,package-x-generic",
+        f"Instaladores empacotados…,{windows} --instalados,folder",
+    ]
     (BASE / "menu.csv").write_text("\n".join(linhas) + "\n", encoding="utf-8")
 
 
