@@ -1,12 +1,9 @@
 #!/usr/bin/python3 -I
 """Localiza o volume pelo conteúdo e monta somente para leitura em um caminho fixo."""
-import json
 import os
 from pathlib import Path
-import pwd
 import subprocess
 import sys
-from tempfile import mkdtemp
 
 MONTAGEM = Path("/mnt/codut-windows")
 JOGO = Path("Program Files (x86)/DODI-Repacks/Uncharted The Nathan Drake Collection/Game")
@@ -23,6 +20,10 @@ def montar(dispositivo, destino, opcoes, *, check=True):
 
 
 def main():
+    import json
+    import pwd
+    from tempfile import mkdtemp
+
     usuario = pwd.getpwuid(1000)
     opcoes = f"ro,norecover,nosuid,nodev,noexec,uid={usuario.pw_uid},gid={usuario.pw_gid},umask=0077"
     MONTAGEM.mkdir(mode=0o755, exist_ok=True)

@@ -11,6 +11,7 @@ from unittest.mock import patch
 LINUX = Path(__file__).resolve().parents[1] / "linux"
 sys.path.insert(0, str(LINUX))
 import uncharted
+import vincular
 
 
 @unittest.skipIf(os.name == "nt", "Exercita links simbólicos do desktop Linux")
@@ -23,6 +24,7 @@ class PreparacaoUncharted(unittest.TestCase):
         self.local = Path(tmp.name) / "local"
         self.espelho = self.local / "Game"
         self.app = self.local / uncharted.NOME
+        self.enterContext(patch.object(uncharted, "MONTAGEM", Path(tmp.name)))
         self.enterContext(patch.object(uncharted, "ORIGEM", self.origem))
         self.enterContext(patch.object(uncharted, "LOCAL", self.local))
         self.montar = self.enterContext(patch.object(uncharted, "executar_auxiliar"))
@@ -65,3 +67,34 @@ class PreparacaoUncharted(unittest.TestCase):
         self.assertEqual((self.espelho / "shareddata").readlink(), self.origem / "ausente")
         self.assertFalse((self.espelho / "u3data").exists())
         self.montar.assert_called_once_with("vincular.py")
+
+    def test_volume_montado_exige_os_tres_arquivos(self):
+        self.local.mkdir()
+        self.app.touch()
+        for nome in vincular.ARQUIVOS:
+            (self.origem / nome).touch()
+        with patch.object(os.path, "ismount", return_value=True) as montado:
+            self.assertEqual(uncharted.preparar_jogo(), (self.app, self.espelho))
+            montado.assert_called_once_with(uncharted.MONTAGEM)
+            self.montar.assert_not_called()
+            for nome in vincular.ARQUIVOS:
+                with self.subTest(nome=nome):
+                    marcador = self.origem / nome
+                    marcador.unlink()
+                    self.montar.reset_mock()
+                    uncharted.preparar_jogo()
+                    self.montar.assert_called_once_with("vincular.py")
+                    marcador.touch()
+        with patch.object(os.path, "ismount", return_value=False):
+            self.montar.reset_mock()
+            uncharted.preparar_jogo()
+            self.montar.assert_called_once_with("vincular.py")
+
+    def test_falha_de_acesso_preserva_erro_do_auxiliar(self):
+        self.montar.side_effect = RuntimeError("volume indisponível")
+        with patch.object(os.path, "ismount", return_value=True), \
+                patch.object(uncharted, "encontrou", side_effect=PermissionError), \
+                self.assertRaisesRegex(RuntimeError, "volume indisponível"):
+            uncharted.preparar_jogo()
+        self.montar.assert_called_once_with("vincular.py")
+        self.assertFalse(self.local.exists())

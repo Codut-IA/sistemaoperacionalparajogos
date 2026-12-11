@@ -3,8 +3,10 @@ import os
 from pathlib import Path
 import subprocess
 
+from vincular import JOGO, MONTAGEM, encontrou
+
 BASE = Path("/usr/local/lib/codut-jogos")
-ORIGEM = Path("/mnt/codut-windows/Program Files (x86)/DODI-Repacks/Uncharted The Nathan Drake Collection/Game")
+ORIGEM = MONTAGEM / JOGO
 LOCAL = Path.home() / "Jogos" / "Uncharted"
 FONTE = "https://api.github.com/repos/spacepepperoni/uncharted_Linux/releases/latest"
 NOME = "Uncharted-x86_64.AppImage"
@@ -17,7 +19,12 @@ def executar_auxiliar(nome):
 
 
 def preparar_jogo():
-    executar_auxiliar("vincular.py")
+    try:
+        disponivel = os.path.ismount(MONTAGEM) and encontrou(ORIGEM)
+    except OSError:
+        disponivel = False
+    if not disponivel:
+        executar_auxiliar("vincular.py")
     espelho = LOCAL / "Game"
     espelho.mkdir(parents=True, exist_ok=True)
     # O launcher pode criar Saves dentro desta pasta Linux. Somente o conteúdo do disco é ligado.
