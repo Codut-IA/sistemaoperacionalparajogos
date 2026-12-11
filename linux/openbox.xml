@@ -27,7 +27,7 @@
     <context name="Close"><mousebind button="Left" action="Click"><action name="Close"/></mousebind></context>
     <context name="Iconify"><mousebind button="Left" action="Click"><action name="Iconify"/></mousebind></context>
     <context name="Maximize"><mousebind button="Left" action="Click"><action name="ToggleMaximize"/></mousebind></context>
-    <context name="Bottom Right Left TopRight TopLeft BottomRight BottomLeft"><mousebind button="Left" action="Drag"><action name="Resize"/></mousebind></context>
+    <context name="Top Bottom Right Left TRCorner TLCorner BRCorner BLCorner"><mousebind button="Left" action="Drag"><action name="Resize"/></mousebind></context>
   </mouse>
   <applications>
     <application class="bb-probe"><fullscreen>yes</fullscreen></application>

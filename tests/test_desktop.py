@@ -59,6 +59,35 @@ class Desktop(unittest.TestCase):
             for acao in ["abrir-jogo", "steam-alternativa", "diagnostico", "atualizar", "voltar"]:
                 self.assertIn(f"{aplicativos.BIN} {acao},", menu)
 
+    @unittest.skipIf(os.name == "nt", "Exercita o terminal Debian")
+    def test_atualizar_pelo_menu(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for nome, corpo in {
+                "sudo": 'echo "sudo $*" >> "$REGISTRO"\n'
+                        'if [ "$1" = -l ]; then exit "$LISTAR"; fi\nexit "$RESULTADO"',
+                "su": 'echo "su $*" >> "$REGISTRO"\nexit "$RESULTADO"',
+            }.items():
+                cmd = root / nome
+                cmd.write_text("#!/bin/sh\n" + corpo + "\n")
+                cmd.chmod(0o755)
+            registro = root / "chamadas"
+            alvo = "/usr/local/sbin/codut-atualizar"
+            for listar, resposta, resultado, esperado, chamadas in [
+                (0, "\n", 0, 0, [f"sudo {alvo}"]),
+                (0, "\n", 7, 7, [f"sudo {alvo}"]),
+                (1, "s\n\n", 0, 0, [f"su -c {alvo}"]),
+                (1, "\n", 0, 1, []),
+            ]:
+                with self.subTest(listar=listar, resposta=resposta, resultado=resultado):
+                    registro.write_text("")
+                    env = dict(os.environ, PATH=tmp + os.pathsep + os.environ["PATH"],
+                               REGISTRO=str(registro), LISTAR=str(listar), RESULTADO=str(resultado))
+                    r = subprocess.run(["sh", LINUX / "atualizar-terminal.sh"], input=resposta,
+                                       capture_output=True, text=True, env=env, timeout=5)
+                    self.assertEqual(r.returncode, esperado)
+                    self.assertEqual(registro.read_text().splitlines(), [f"sudo -l {alvo}", *chamadas])
+
     def test_cancelar_app_opcional(self):
         with patch.object(aplicativos.subprocess, "run") as run, patch.object(aplicativos, "pergunta", return_value=False), patch.object(aplicativos.os, "execlp") as launch:
             run.return_value.returncode = 1

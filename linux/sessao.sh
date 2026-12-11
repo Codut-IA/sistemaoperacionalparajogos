@@ -1,8 +1,6 @@
 #!/bin/sh
 set -u
 base=/usr/local/lib/codut-jogos
-# Preferência GTK desta sessão. A configuração pessoal continua tendo precedência.
-export XDG_CONFIG_DIRS="$base/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
 export XDG_CURRENT_DESKTOP=Codut
 export XDG_SESSION_DESKTOP=codut-jogos
 if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
@@ -13,6 +11,9 @@ if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
         exec dbus-run-session -- "$0"
     fi
 fi
+
+# Preferência GTK desta sessão. A configuração pessoal continua tendo precedência.
+export XDG_CONFIG_DIRS="$base/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
 
 cfg=${XDG_CONFIG_HOME:-"$HOME/.config"}
 estado=${XDG_STATE_HOME:-"$HOME/.local/state"}/codut-jogos

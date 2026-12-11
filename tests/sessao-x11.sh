@@ -31,6 +31,8 @@ esperar() {
         if "$@"; then return; fi
         sleep 0.5
     done
+    printf 'Tempo esgotado ao verificar: %s\n' "$*" >&2
+    wmctrl -lx >&2
     return 1
 }
 esperar sh -c 'wmctrl -m | grep -qi Openbox'
@@ -40,7 +42,12 @@ esperar sh -c 'wmctrl -l | grep -q CODUT-TESTE'
 # A primeira tarefa visível é o xterm. Minimizar/restaurar confirma o alvo do clique.
 altura=$(xdotool getdisplaygeometry | cut -d' ' -f2)
 linha=$((altura - 24))
-janela=$(xdotool search --name '^CODUT-TESTE
+janela=$(xdotool search --name '^CODUT-TESTE$' | tail -1)
+wmctrl -a CODUT-TESTE
+xdotool mousemove 230 "$linha" click 3 click 1
+esperar sh -c 'xprop -id "$1" _NET_WM_STATE | grep -q _NET_WM_STATE_HIDDEN' sh "$janela"
+xdotool click 1
+esperar sh -c '[ "$(xdotool getactivewindow)" = "$1" ]' sh "$janela"
 xdotool key alt+F4
 esperar sh -c '! wmctrl -l | grep -q CODUT-TESTE'
 menu_visivel() {
@@ -76,29 +83,7 @@ else
     test -f "$tmp/Desktop/codut-uncharted.desktop"
     test -f "$XDG_STATE_HOME/codut-jogos/atalhos-v2"
 fi
-openbox --exit
-wait "$session"
-session=''
-echo "Sessão X11 ($modo), painel, arquivos, menu, Alt+F4 e saída normal verificados."
- | tail -1)
-wmctrl -a CODUT-TESTE
-xdotool mousemove 230 "$linha" click 3 click 1
-esperar sh -c 'xprop -id "$1" _NET_WM_STATE | grep -q _NET_WM_STATE_HIDDEN' sh "$janela"
-xdotool click 1
-esperar sh -c '[ "$(xdotool getactivewindow)" = "$1" ]' sh "$janela"
-xdotool key alt+F4
-esperar sh -c '! wmctrl -l | grep -q CODUT-TESTE'
-xdotool key super+space
-esperar sh -c 'pgrep -u "$(id -u)" -x jgmenu >/dev/null'
-xdotool key Escape
-esperar sh -c '! pgrep -u "$(id -u)" -x jgmenu >/dev/null'
-if [ "$modo" = estado-bloqueado ]; then
-    test -f "$XDG_STATE_HOME/codut-jogos"
-    grep -q 'Codut Jogos: a criação dos atalhos será tentada' "$HOME/.xsession-errors"
-else
-    test -f "$tmp/Desktop/codut-uncharted.desktop"
-    test -f "$XDG_STATE_HOME/codut-jogos/atalhos-v2"
-fi
+if grep -E 'Invalid context|Unable to load the theme' "$HOME/.xsession-errors"; then exit 1; fi
 openbox --exit
 wait "$session"
 session=''

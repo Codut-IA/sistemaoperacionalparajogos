@@ -13,7 +13,7 @@ git clone --depth=1 https://github.com/Codut-IA/sistemaoperacionalparajogos.git 
 sudo sh "$HOME/codut-atualizacao/linux/instalar.sh"
 ```
 
-Se você definiu uma senha para root ao instalar o Debian e a sua conta não usa sudo, entre com `su -` e execute a instalação como root, passando o caminho completo do script da sua conta. Ao terminar, salve a partida e reinicie o Debian ou finalize a sessão gráfica. Em versões seguintes, use **Iniciar → Atualizar pelo GitHub**, ou `sudo codut-atualizar`. Se a conta de jogos tiver sudo restrito, execute `su -c /usr/local/sbin/codut-atualizar` no console e informe a senha de root do Debian. O atualizador consulta a branch `main`, aplica a revisão e informa o commit instalado. A atualização de software usa o Linux já instalado no SSD.
+Se você definiu uma senha para root ao instalar o Debian e a sua conta não usa sudo, entre com `su -` e execute a instalação como root, passando o caminho completo do script da sua conta. Ao terminar, salve a partida e reinicie o Debian ou finalize a sessão gráfica. Em versões seguintes, use **Iniciar → Atualizar pelo GitHub**, ou `sudo codut-atualizar`. No menu, se o sudo recusar a autorização, você pode confirmar o uso da senha de root do Debian. Pelo console, execute `su -c /usr/local/sbin/codut-atualizar` no console e informe a senha de root do Debian. O atualizador consulta a branch `main`, aplica a revisão e informa o commit instalado. A atualização de software usa o Linux já instalado no SSD.
 
 Para uma instalação nova em dual boot, siga o [guia do pendrive](LEIA-PRIMEIRO.md).
 

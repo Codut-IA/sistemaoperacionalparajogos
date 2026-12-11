@@ -35,6 +35,15 @@ jobs:
             runuser -u "$conta" -- env CODUT_PREVIA="/tmp/codut-noite-$modo.jpg" \
               xvfb-run -a -s "-screen 0 $tela" dbus-run-session -- /tmp/codut-teste-x11 "$modo"
           done
+      - name: Conferir a captura isolada do teste
+        if: always()
+        run: |
+          for foto in /tmp/codut-noite-*.jpg; do
+            [ -f "$foto" ] || continue
+            echo "CAPTURA $foto"
+            base64 "$foto"
+            echo FIM_CAPTURA
+          done
       - name: Guardar prévias da sessão X11
         uses: actions/upload-artifact@v4
         with:
