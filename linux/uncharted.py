@@ -37,7 +37,6 @@ def preparar_jogo():
     if not app.is_file():
         import hashlib
         import json
-        import shutil
         import tempfile
         import urllib.request
 
@@ -50,19 +49,25 @@ def preparar_jogo():
         url = asset["browser_download_url"]
         if not url.startswith("https://github.com/spacepepperoni/uncharted_Linux/releases/download/"):
             raise ValueError("Endereço do arquivo diferente do repositório esperado.")
+        digest = asset.get("digest")
+        resumo = hashlib.sha256() if digest else None
         with tempfile.NamedTemporaryFile(dir=LOCAL, delete=False) as tmp:
             caminho = Path(tmp.name)
         try:
             with urllib.request.urlopen(url, timeout=90) as resposta, caminho.open("wb") as saida:
-                shutil.copyfileobj(resposta, saida)
+                buffer = bytearray(256 * 1024)
+                vista = memoryview(buffer)
+                while tamanho := resposta.readinto(buffer):
+                    bloco = vista[:tamanho]
+                    saida.write(bloco)
+                    if resumo is not None:
+                        resumo.update(bloco)
             if caminho.stat().st_size != asset["size"]:
                 raise ValueError("Download incompleto. Abra Uncharted para tentar novamente.")
             with caminho.open("rb") as arquivo:
                 if arquivo.read(4) != b"\x7fELF":
                     raise ValueError("O arquivo recebido não é um executável Linux.")
-                arquivo.seek(0)
-                digest = "sha256:" + hashlib.file_digest(arquivo, "sha256").hexdigest()
-            if asset.get("digest") and digest != asset["digest"]:
+            if resumo is not None and "sha256:" + resumo.hexdigest() != digest:
                 raise ValueError("O download não confere com o resumo publicado pelo projeto.")
             caminho.chmod(0o755)
             caminho.replace(app)
