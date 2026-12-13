@@ -1,41 +1,51 @@
-name: Desktop Debian 13
-on: [push, pull_request, workflow_dispatch]
+name: Validar Sober e Bottles no Flathub
+on: [push]
 permissions:
   contents: read
 jobs:
-  desktop:
+  aplicativos:
     runs-on: ubuntu-latest
-    container: debian:trixie
-    timeout-minutes: 25
-    env:
-      DEBIAN_FRONTEND: noninteractive
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
-      - name: Instalar em Debian limpo
+      - name: Instalar o Flatpak em sessão de teste
         run: |
-          apt-get update
-          apt-get install -y --no-install-recommends ca-certificates systemd passwd
-          getent passwd 1000 || useradd --create-home --uid 1000 jogos
-          sh linux/instalar.sh
-          apt-get install -y --no-install-recommends xvfb xauth xdotool wmctrl desktop-file-utils
-      - name: Validar entradas e inicialização da Steam
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends flatpak xdg-desktop-portal-gtk xvfb xauth wmctrl openbox dbus-x11 xterm zenity
+      - name: Baixar e atualizar Sober
         run: |
-          python3 -m unittest discover -s tests
-          desktop-file-validate /usr/local/share/applications/codut-*.desktop
-          test -x /usr/games/steam
-          dpkg-query -W steam-libs-i386:i386 mesa-vulkan-drivers:i386
-          test -s /usr/local/lib/codut-jogos/fundo.png
-      - name: Exercitar o desktop com janelas X11
+          bash linux/flatpak-instalar.sh org.vinegarhq.Sober
+          flatpak info --user org.vinegarhq.Sober
+          bash linux/flatpak-instalar.sh org.vinegarhq.Sober
+      - name: Conferir a janela de instalação do Roblox
         run: |
-          install -m 755 tests/sessao-x11.sh /tmp/codut-teste-x11
-          conta=$(getent passwd 1000 | cut -d: -f1)
-          for modo in normal estado-bloqueado; do
-            tela=1366x768x24
-            if [ "$modo" = estado-bloqueado ]; then tela=800x600x24; fi
-            runuser -u "$conta" -- xvfb-run -a -s "-screen 0 $tela" dbus-run-session -- /tmp/codut-teste-x11 "$modo"
+          dbus-run-session -- xvfb-run -a bash -eu <<'GUI'
+          export XDG_CURRENT_DESKTOP=Openbox
+          dbus-update-activation-environment DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP
+          openbox > /tmp/wm.log 2>&1 &
+          python3 linux/aplicativos.py roblox &
+          for i in $(seq 1 60); do
+            if wmctrl -lx | grep -iE 'sober|roblox' | grep -iv zenity; then
+              flatpak kill org.vinegarhq.Sober || true
+              exit 0
+            fi
+            sleep 1
           done
-      - name: Validar os instaladores empacotados com Wine de 64 bits
+          wmctrl -lx
+          tail -30 ~/.local/state/codut-jogos/roblox.log
+          exit 1
+          GUI
+      - name: Conferir exposição dos arquivos para Bottles
+        if: always()
         run: |
-          apt-get install -y --no-install-recommends wine wine64 gcc-mingw-w64-x86-64-posix wixl
-          conta=$(getent passwd 1000 | cut -d: -f1)
-          runuser -u "$conta" -- xvfb-run -a sh tests/pacote-wine.sh
+          dbus-run-session -- xvfb-run -a bash -eu <<'GUI'
+          export XDG_CURRENT_DESKTOP=Openbox
+          dbus-update-activation-environment DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP
+          openbox > /tmp/wm.log 2>&1 &
+          python3 -c 'import sys; sys.path.insert(0,"linux"); import aplicativos; aplicativos.instalar_flatpak("bottles")'
+          dir="$HOME/teste com espaços"
+          mkdir -p "$dir"
+          touch "$dir/setup.exe" "$dir/dados.cab" "$dir/privado.txt"
+          flatpak run --filesystem="$dir/setup.exe:ro" --filesystem="$dir/dados.cab:ro" --command=sh com.usebottles.bottles -ec 'test -f "$1/setup.exe" && test -f "$1/dados.cab" && test ! -f "$1/privado.txt" && test ! -w "$1/setup.exe"' sh "$dir"
+          echo "Exposição seletiva verificada."
+          GUI
