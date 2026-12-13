@@ -1,0 +1,16 @@
+[Unit]
+Description=Aplicar o Codut Jogos preparado antes da sessão gráfica
+Before=display-manager.service lightdm.service
+ConditionPathExists=/var/lib/codut-jogos/pendente/revisao
+ConditionPathExists=!/etc/codut-sem-atualizacao-automatica
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/codut-atualizar --aplicar
+TimeoutStartSec=45s
+PrivateNetwork=true
+ProtectHome=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=graphical.target

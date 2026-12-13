@@ -12,14 +12,26 @@ import aplicativos
 import windows
 
 
+def exemplo(ext):
+    conteudo = bytearray(512)
+    assinatura = windows.TIPOS[ext]
+    conteudo[:len(assinatura)] = assinatura
+    if ext == ".exe":
+        conteudo[60] = 128
+        conteudo[128:134] = b"PE\0\0\x64\x86"
+    else:
+        conteudo[28:30] = b"\xfe\xff"
+    return bytes(conteudo)
+
+
 class ProgramasWindows(unittest.TestCase):
     def test_pacotes_debian_preservam_instalador_e_atalho(self):
         with tempfile.TemporaryDirectory() as tmp:
             pasta = Path(tmp)
-            for ext, cabecalho in windows.TIPOS.items():
+            for ext in windows.TIPOS:
                 with self.subTest(ext=ext):
                     origem = pasta / ("Teste 100% 'ação' $x" + ext)
-                    conteudo = cabecalho + bytes(range(256))
+                    conteudo = exemplo(ext)
                     origem.write_bytes(conteudo)
                     saida = origem.with_suffix(".deb")
                     windows.empacotar(origem, saida)
@@ -45,7 +57,7 @@ class ProgramasWindows(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             pasta = Path(tmp)
             origem, saida = pasta / "setup.exe", pasta / "setup.deb"
-            origem.write_bytes(b"MZteste")
+            origem.write_bytes(exemplo(".exe"))
             saida.write_bytes(b"pacote anterior")
             with patch.object(subprocess, "run", side_effect=OSError("disco cheio")), self.assertRaises(OSError):
                 windows.empacotar(origem, saida)
@@ -94,3 +106,55 @@ class ProgramasWindows(unittest.TestCase):
             self.assertIn("application/x-msdownload;", entrada.read_text())
         with self.assertRaises(ValueError):
             windows.instalador_do_pacote("../fora")
+
+    def test_conjunto_inclui_apenas_anexos_escolhidos(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pasta = Path(tmp)
+            programa = pasta / "Instalação 1.MSI"
+            programa.write_bytes(exemplo(".msi"))
+            cab = pasta / "teste.CAB"
+            cab.write_bytes(b"dados")
+            outro = pasta / "privado.bin"
+            outro.write_bytes(b"outro")
+            with patch.object(windows, "escolher", return_value="1"):
+                self.assertEqual(windows.escolher_anexos(programa), [cab])
+            with patch.object(windows, "escolher", return_value=None):
+                self.assertIsNone(windows.escolher_anexos(programa))
+            deb = pasta / "instalar.deb"
+            windows.empacotar(programa, deb, [cab])
+            extraido = pasta / "extraido"
+            subprocess.run(["dpkg-deb", "-x", deb, extraido], check=True)
+            base = extraido / "opt/codut-windows"
+            with patch.object(windows, "CONJUNTOS", base):
+                arquivo, anexos = windows.arquivos_do_pacote(next(base.iterdir()).name)
+                self.assertEqual(arquivo.read_bytes(), programa.read_bytes())
+                self.assertEqual([a.name for a in anexos], [cab.name])
+                self.assertFalse((arquivo.parent / outro.name).exists())
+                with patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 0)), \
+                        patch.object(os, "execlp") as executar:
+                    windows.abrir(arquivo, anexos)
+                    executar.assert_called_once_with("flatpak", "flatpak", "run",
+                        f"--filesystem={arquivo}:ro", f"--filesystem={anexos[0]}:ro",
+                        "com.usebottles.bottles", "-e", str(arquivo))
+            link = pasta / "atalho.bin"
+            link.symlink_to(outro)
+            for anexos in [[link], [cab, cab], [deb], [pasta.parent / cab.name]]:
+                with self.subTest(anexos=anexos), self.assertRaises(ValueError):
+                    windows.empacotar(programa, deb, anexos)
+
+    def test_cabecalhos_incompletos_e_lista_com_pacote_quebrado(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pasta = Path(tmp)
+            for ext, assinatura in windows.TIPOS.items():
+                arquivo = pasta / ("teste" + ext)
+                arquivo.write_bytes(assinatura)
+                with self.assertRaises(ValueError):
+                    windows.validar(arquivo)
+            (pasta / "codut-win-quebrado").mkdir()
+            valido = pasta / ("codut-win-programa-" + "a" * 16)
+            valido.mkdir()
+            (valido / "ok.exe").write_bytes(exemplo(".exe"))
+            with patch.object(windows, "PACOTES", pasta), patch.object(subprocess, "run"), \
+                    patch.object(windows, "escolher", return_value=valido.name) as escolha:
+                self.assertEqual(windows.escolher_instalado(), valido.name)
+                self.assertEqual(escolha.call_args.args[-2:], (valido.name, "ok.exe"))

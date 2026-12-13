@@ -68,6 +68,9 @@ fi
 pcmanfm --profile=codut --desktop &
 desktop_pid=$!
 preparar_atalhos || printf '%s\n' 'Codut Jogos: a criação dos atalhos será tentada na próxima sessão.' >&2
+if [ -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/systemd/private" ]; then
+    systemctl --user --no-block start codut-aplicativos.service || true
+fi
 wait "$wm"
 rc=$?
 wm=''

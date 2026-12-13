@@ -1,5 +1,5 @@
 #!/bin/sh
-# Teste em Debian amd64 com wine64, wixl, gcc-mingw-w64-x86-64 e um DISPLAY.
+# Teste em Debian amd64 com wine64, wixl, msitools, gcc-mingw-w64-x86-64 e um DISPLAY.
 set -eu
 base=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 tmp=$(mktemp -d)
@@ -31,16 +31,28 @@ cat > teste.wxs <<'XML'
 </Wix>
 XML
 wixl -a x64 -o "Instalar teste.msi" teste.wxs
+sed 's/EmbedCab="yes"/EmbedCab="no"/' teste.wxs > externo.wxs
+wixl -a x64 -o "Instalar com CAB.msi" externo.wxs
+# O wixl gera o MSI externo, mas o CAB é separado a partir da mesma carga.
+msiinfo extract "Instalar teste.msi" dados.cab > dados.cab
+test -s dados.cab
+msiinfo export "Instalar com CAB.msi" Media | tr -d '\r' | grep -F 'dados.cab'
 PYTHONPATH="$base/linux" python3 - <<'PY'
 from pathlib import Path
 from windows import empacotar
 for instalador in (Path("Programa de teste.exe"), Path("Instalar teste.msi")):
     empacotar(instalador, instalador.with_suffix(".deb"))
+empacotar(Path("Instalar com CAB.msi"), Path("conjunto.deb"), [Path("dados.cab")])
 PY
 for deb in ./*.deb; do dpkg-deb -x "$deb" extraido; done
 set -- extraido/usr/share/codut-windows/*/*.exe
 wine "$PWD/$1" | tr -d '\r' | grep -Fx CODUT-EXE-OK
 set -- extraido/usr/share/codut-windows/*/*.msi
+wine msiexec /i "$(winepath -w "$PWD/$1")" /qn
+wine "$WINEPREFIX/drive_c/Program Files/Teste Codut/Programa de teste.exe" | tr -d '\r' | grep -Fx CODUT-EXE-OK
+wineserver -w
+set -- extraido/opt/codut-windows/*/*.msi
+export WINEPREFIX="$tmp/externo"
 wine msiexec /i "$(winepath -w "$PWD/$1")" /qn
 wine "$WINEPREFIX/drive_c/Program Files/Teste Codut/Programa de teste.exe" | tr -d '\r' | grep -Fx CODUT-EXE-OK
 wineserver -w
