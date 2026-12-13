@@ -1,0 +1,10 @@
+[Unit]
+Description=Procurar atualizações diárias do Codut Jogos
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=15min
+
+[Install]
+WantedBy=timers.target

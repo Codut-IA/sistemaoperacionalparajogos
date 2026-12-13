@@ -19,6 +19,22 @@ Se você definiu uma senha para root ao instalar o Debian e a sua conta não usa
 
 Para uma instalação nova em dual boot, siga o [guia do pendrive](LEIA-PRIMEIRO.md).
 
+### Atualizações automáticas
+
+Depois de instalar esta versão pelo menu ou pelo console, o Debian ativa o temporizador diário `codut-atualizar.timer`. Se o computador estiver desligado à meia-noite, a próxima ativação recupera a verificação perdida. O sistema consulta a `main` deste repositório e só prepara a revisão exata que passou no fluxo **Desktop Debian 13** do GitHub Actions. A próxima inicialização do Debian aplica o kit antes da área de trabalho. Salve os jogos e reinicie quando quiser usar a versão nova.
+
+A atualização automática confia no código publicado neste repositório e instala o kit como administrador. Mudanças na lista de pacotes do Debian exigem **Iniciar → Atualizar pelo GitHub**. A verificação manual continua disponível a qualquer momento. Para consultar a revisão aplicada e o histórico, execute os comandos abaixo.
+
+```sh
+cat /var/lib/codut-jogos/revisao
+systemctl list-timers codut-atualizar.timer
+journalctl -u codut-atualizar.service -u codut-aplicar.service -n 30 --no-pager
+```
+
+Ao entrar no Codut, uma tarefa de baixa prioridade verifica o Sober e o Bottles instalados por Flatpak **na sua conta**, uma vez por dia após uma verificação bem-sucedida. Se um dos clientes de jogo monitorados já estiver aberto, a tarefa fica para o próximo login. Para consultar o resultado, use `journalctl --user -u codut-aplicativos.service -n 30 --no-pager`.
+
+Para pausar as verificações e a aplicação automática, execute `su -c 'touch /etc/codut-sem-atualizacao-automatica'`. Para retomar, use `su -c 'rm -f /etc/codut-sem-atualizacao-automatica'` e reinicie o Debian. O menu de atualização manual continua disponível.
+
 ## Usar a área de trabalho
 
 | Ação | Onde encontrar |
@@ -26,18 +42,27 @@ Para uma instalação nova em dual boot, siga o [guia do pendrive](LEIA-PRIMEIRO
 | Abrir, minimizar ou restaurar uma janela | Clique no programa na barra inferior. **Alt + Tab** alterna entre as janelas. |
 | Procurar arquivos | **Super + E** ou **Arquivos**. Abra pastas, copie, renomeie e use **Abrir com** para escolher um aplicativo. |
 | Mostrar o desktop ou o menu | **Super + D** mostra o desktop. **Super + Espaço** abre Iniciar. Super é a tecla com o logotipo do Windows. |
-| Abrir um jogo | Clique em **Steam** ou **Uncharted**. **Iniciar → Abrir jogo** aceita AppImage, executáveis Linux e atalhos de aplicativos. Para jogos de Windows, adicione-os à Steam e escolha o Proton nas opções de compatibilidade. |
+| Abrir um jogo | Clique em **Steam** ou **Uncharted**. **Iniciar → Abrir jogo** aceita AppImage, executáveis Linux, atalhos de aplicativos e arquivos EXE ou MSI pelo Codut Windows. Para jogos de Windows, adicione-os à Steam e escolha o Proton nas opções de compatibilidade. |
 | Tela cheia ou fechar | **Alt + Enter** alterna tela cheia. **Alt + F4** fecha a janela ativa. |
 | Ouvir música e conversar | Em **Iniciar → Aplicativos**, **Spotify** e **Discord** oferecem instalar o Flatpak na primeira abertura. O instalador mostra o progresso. |
 | Jogar Roblox | **Roblox** usa o Sober pelo Flathub. É uma integração comunitária do Player para Linux. [Compatibilidade do Sober](https://vinegarhq.org/Sober/Installation.html) |
 | Voltar à tela de entrada do Windows | Salve o jogo e selecione **Iniciar → Voltar ao Windows**. |
+
+## Roblox pelo Sober
+
+Abra **Iniciar → Roblox** e confirme a instalação do Sober. Dentro do Sober mantenha a opção **Automatic** para baixar o Roblox Player. Para verificar uma instalação antiga, feche o jogo e escolha **Iniciar → Aplicativos → Atualizar Roblox (Sober)**. O instalador tenta novamente uma vez se houver falha e mantém o erro visível. O download do Player acontece dentro do Sober.
+
+- Instalação do Flatpak — `~/.local/state/codut-jogos/flatpak-org.vinegarhq.Sober.log`.
+- Abertura do cliente — `~/.local/state/codut-jogos/roblox.log`.
+- Problemas no Player — [diagnóstico do Sober](https://vinegarhq.org/Sober/Troubleshooting.html).
 
 ## Programas Windows e Chrome
 
 - **Iniciar → Aplicativos → Google Chrome** abre o Chrome para Linux. Se o pacote oficial já estiver instalado, o atalho usa essa instalação. Caso contrário, oferece o pacote comunitário do [Flathub](https://flathub.org/apps/com.google.Chrome).
 - **Iniciar → Programas Windows → Bottles** oferece a instalação do [Bottles](https://docs.usebottles.com/getting-started/installation) na sua conta. Na primeira abertura, conclua a configuração, clique em **+**, dê um nome ao ambiente e escolha **Application / Aplicativo**. É possível criar ambientes separados para programas com dependências diferentes.
 - **Abrir EXE ou MSI** permite escolher um instalador ou executável portátil e o ambiente em que ele vai rodar. Também funciona por **Arquivos → Abrir com → Codut Windows**. Se a primeira abertura mostrar o assistente do Bottles, conclua a configuração e selecione o instalador de novo. Depois de instalar, abra **Bottles → seu ambiente → Programas**. Se o aplicativo não tiver criado um atalho, use a opção do Bottles para adicionar o executável instalado. [Programas no Bottles](https://docs.usebottles.com/bottles/programs)
-- **Criar pacote Debian** gera um `.deb` para o Codut Jogos a partir de um único `.exe` ou `.msi` autossuficiente. Escolha o instalador e onde salvar. O pacote inclui o arquivo original e uma entrada Linux que o abre via Bottles. O empacotamento preserva o binário Windows. A compatibilidade depende do Wine e das dependências de cada aplicativo. Para instaladores com arquivos auxiliares como `.cab` ou `.bin`, copie o conjunto para o disco C: do ambiente e abra o instalador dentro do Bottles.
+- **Criar pacote Debian** reúne um EXE ou MSI e os arquivos auxiliares selecionados em um `.deb`. O atalho instalado executa o programa original pelo Bottles. A compatibilidade depende do Wine e das bibliotecas do programa.
+- Para instaladores divididos, coloque o EXE ou MSI e seus arquivos CAB ou BIN na mesma pasta. Marque os complementos necessários no seletor, tanto para abrir quanto para empacotar. Deixe a lista desmarcada para usar só o instalador. No modo com complementos, o Codut pede ao Flatpak acesso de leitura aos arquivos selecionados e preserva os nomes e a localização relativa. Se o programa precisar gravar na pasta de origem, copie o conjunto para o disco C: do ambiente do Bottles. Para evitar conflito de permissões com uma instância anterior, feche o Bottles antes de abrir um novo conjunto.
 - Para usar um pacote gerado, instale o `.deb` no Codut como administrador com `apt install /caminho/arquivo.deb`, substituindo o caminho pelo arquivo salvo. Na conta de jogos, abra **Iniciar → Programas Windows → Instaladores empacotados**, selecione o instalador e siga o assistente. O Debian instala os arquivos, e o instalador Windows só roda quando a conta de jogos o abre. Remover o pacote pelo APT remove essa cópia do instalador. Os programas e dados do ambiente são gerenciados pelo Bottles.
 
 Chrome e Bottles só são instalados ou iniciados quando solicitados. Na primeira instalação, o Flatpak informa quais componentes serão baixados. Para jogos já configurados na Steam, continue usando o Proton pela biblioteca.

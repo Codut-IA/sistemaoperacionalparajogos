@@ -1,0 +1,10 @@
+[Unit]
+Description=Atualizar Sober e Bottles já instalados na conta de jogos
+ConditionPathExists=!/etc/codut-sem-atualizacao-automatica
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/codut-jogos/atualizar-apps.sh
+Nice=19
+IOSchedulingClass=idle
+TimeoutStartSec=20min

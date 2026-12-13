@@ -74,6 +74,20 @@ esperar sh -c 'test -s "$1"' sh "$tmp/escolha"
 wait "$menu"
 grep -Fx "$base/aplicativos.py bottles" "$tmp/escolha"
 
+# Um instalador com dados ao lado deve abrir o seletor e respeitar Cancelar.
+mkdir "$tmp/instalador"
+touch "$tmp/instalador/dados de teste.CAB"
+PYTHONPATH="$base" python3 -c '
+from pathlib import Path
+from windows import escolher_anexos
+import sys
+assert escolher_anexos(Path(sys.argv[1])) is None
+' "$tmp/instalador/setup.exe" &
+seletor=$!
+esperar sh -c 'wmctrl -l | grep -q "Arquivos auxiliares"'
+xdotool key Escape
+wait "$seletor"
+
 xdotool key super+e
 esperar sh -c 'wmctrl -lx | grep -i pcmanfm | grep -iv desktop | grep -q .'
 if [ "$modo" = estado-bloqueado ]; then
