@@ -30,7 +30,9 @@ jobs:
           install -m 755 tests/sessao-x11.sh /tmp/codut-teste-x11
           conta=$(getent passwd 1000 | cut -d: -f1)
           for modo in normal estado-bloqueado; do
-            runuser -u "$conta" -- xvfb-run -a dbus-run-session -- /tmp/codut-teste-x11 "$modo"
+            tela=1366x768x24
+            if [ "$modo" = estado-bloqueado ]; then tela=800x600x24; fi
+            runuser -u "$conta" -- xvfb-run -a -s "-screen 0 $tela" dbus-run-session -- /tmp/codut-teste-x11 "$modo"
           done
       - name: Validar os instaladores empacotados com Wine de 64 bits
         run: |

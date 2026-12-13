@@ -1,18 +1,45 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <title>Codut — núcleo de grafite</title>
   <defs>
-    <linearGradient id="sky" x2=".95" y2=".16" gradientUnits="objectBoundingBox"><stop stop-color="#081320"/><stop offset=".55" stop-color="#102740"/><stop offset="1" stop-color="#143952"/></linearGradient>
-    <radialGradient id="light" cx=".73" cy=".53" r=".51"><stop stop-color="#315e78"/><stop offset="1" stop-color="#112338" stop-opacity="0"/></radialGradient>
-    <linearGradient id="steel" x1="0" y1=".75" x2=".95" y2=".12"><stop stop-color="#122a40"/><stop offset=".43" stop-color="#205575"/><stop offset=".68" stop-color="#3c8ea7"/><stop offset="1" stop-color="#8dd7d7"/></linearGradient>
-    <linearGradient id="face" x1=".2" y1="1" x2=".82" y2=".08"><stop stop-color="#153347"/><stop offset=".62" stop-color="#287595"/><stop offset="1" stop-color="#83c9ce"/></linearGradient>
-    <linearGradient id="fold" x1=".15" y1=".95" x2=".94" y2=".04"><stop stop-color="#0b1729"/><stop offset=".49" stop-color="#1b3a56"/><stop offset="1" stop-color="#416a80"/></linearGradient>
-    <linearGradient id="edge"><stop stop-color="#316179" stop-opacity="0"/><stop offset=".6" stop-color="#b1eff0"/><stop offset="1" stop-color="#a5e8e4" stop-opacity=".28"/></linearGradient>
+    <linearGradient id="noite" x2="1" y2=".72">
+      <stop stop-color="#0b101a"/><stop offset=".42" stop-color="#111524"/><stop offset="1" stop-color="#080c15"/>
+    </linearGradient>
+    <radialGradient id="halo" cx=".69" cy=".46" r=".52">
+      <stop stop-color="#423456"/><stop offset=".49" stop-color="#24243c"/><stop offset="1" stop-color="#101420" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="placa" x1="0" y1=".06" x2=".92" y2=".87">
+      <stop stop-color="#8982ae"/><stop offset=".16" stop-color="#49465e"/><stop offset=".53" stop-color="#252635"/><stop offset=".82" stop-color="#161925"/><stop offset="1" stop-color="#3f4158"/>
+    </linearGradient>
+    <linearGradient id="lateral" x2="1" y2=".6">
+      <stop stop-color="#5d547d"/><stop offset=".36" stop-color="#1b1d2a"/><stop offset="1" stop-color="#10131d"/>
+    </linearGradient>
+    <linearGradient id="violeta" x2=".91" y2=".55">
+      <stop stop-color="#686284"/><stop offset=".34" stop-color="#d5b9ff"/><stop offset=".71" stop-color="#a488ed"/><stop offset="1" stop-color="#50416f"/>
+    </linearGradient>
+    <linearGradient id="gelo" x1=".1" y1=".8" x2="1" y2=".2">
+      <stop stop-color="#23404a"/><stop offset=".32" stop-color="#589caa"/><stop offset=".65" stop-color="#a5efdb"/><stop offset="1" stop-color="#3a6575"/>
+    </linearGradient>
+    <pattern id="sulcos" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
+      <path d="M0 0v9" stroke="#a4a7c4" stroke-width="1" opacity=".13"/>
+    </pattern>
+    <path id="face" d="M956 502l222-285h465l-97 126h-296l-132 169 123 163h296l91 122h-459z"/>
   </defs>
-  <path fill="url(#sky)" d="M0 0h1920v1080H0z"/><path fill="url(#light)" d="M0 0h1920v1080H0z"/>
-  <path fill="#0b1a2a" opacity=".48" d="M550 1080 1380 382q24-20 47-6l455 269 38 435z"/>
-  <path fill="url(#steel)" d="M447 1080 1388 333q21-17 43-5l447 237-115 115-345-176L694 1080z"/>
-  <path fill="url(#fold)" d="m1418 504 345 176 115-115-76 156-320-140-687 499H694z"/>
-  <path fill="url(#face)" d="m775 1080 802-584q16-12 35-4l308 135v186l-299-114-549 381z"/>
-  <path fill="url(#fold)" d="m1072 1080 549-381 299 114v91l-281-91-410 267z"/>
-  <path fill="none" stroke="url(#edge)" stroke-width="2" d="m447 1080 941-747q21-17 43-5l447 237M775 1080l802-584q16-12 35-4l308 135"/>
-  <path fill="#0c1b2b" opacity=".58" d="m1376 1080 350-220 194 56v164z"/>
+  <path fill="url(#noite)" d="M0 0h1920v1080H0z"/>
+  <path fill="url(#halo)" d="M0 0h1920v1080H0z"/>
+  <g fill="none" stroke="#86809e" opacity=".14">
+    <path d="M483 1080l729-940h659M600 1080l658-848h662M970 1080l195-250h660l95-122"/>
+    <path d="M1397 0l-87 111h-285l-219 283" stroke-dasharray="42 7 4 7"/>
+  </g>
+  <g transform="translate(23 28)">
+    <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#face" fill="#0b0d15"/>
+  </g>
+  <path fill="url(#lateral)" d="M956 502l213 295h459l22 26h-476L949 523zM1250 343h296l97-126 13 19-99 128h-295l-119 151-25-3z"/>
+  <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#face" fill="url(#placa)"/>
+  <path fill="url(#sulcos)" d="M956 502l222-285h77l-224 287 195 266h362l20 27h-439z"/>
+  <path fill="url(#violeta)" d="M956 502l222-285h465l-7 9h-452L966 508z"/>
+  <path fill="none" stroke="#b7a9d2" stroke-opacity=".49" d="M986 503l208-267h412M1214 756h357"/>
+  <path fill="url(#gelo)" d="M1118 512l123 163h296l9 12h-314z"/>
+  <path fill="#252938" stroke="#434655" d="M1286 468h325l-62 80h-325z"/>
+  <path fill="url(#gelo)" d="M1286 468h325l-9 11h-325z"/>
+  <g fill="#a2c9c7"><path d="M1511 521h5l-8 11h-5zM1523 521h5l-8 11h-5zM1535 521h5l-8 11h-5z"/></g>
 </svg>

@@ -8,6 +8,7 @@ import sys
 
 BASE = Path(__file__).resolve().parent
 BIN = "/usr/local/lib/codut-jogos/aplicativos.py"
+TERMINAL = ("xterm", "-bg", "#141622", "-fg", "#edf0f8", "-cr", "#a8eadc")
 APPS = {
     "arquivos": ("Arquivos", "system-file-manager"),
     "steam": ("Steam", "steam"),
@@ -37,7 +38,7 @@ def executar_flatpak(chave, arquivo=None):
         if not pergunta(NOMES[chave], mensagem):
             return
         # Um terminal apresenta o progresso real e fecha quando a operação termina.
-        subprocess.run(["xterm", "-T", f"Instalar {NOMES[chave]}", "-e", str(BASE / "flatpak-instalar.sh"), app], check=True)
+        subprocess.run([*TERMINAL, "-T", f"Instalar {NOMES[chave]}", "-e", str(BASE / "flatpak-instalar.sh"), app], check=True)
         if subprocess.run(["flatpak", "info", app], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
             raise RuntimeError(f"A instalação de {NOMES[chave]} não foi concluída.")
     if arquivo is not None:
@@ -48,31 +49,47 @@ def executar_flatpak(chave, arquivo=None):
 
 def instalar_entradas(destino):
     destino.mkdir(parents=True, exist_ok=True)
-    linhas = []
+    icones = BASE / "icons"
+    atalhos = {}
     for chave, (nome, tema) in APPS.items():
-        desenho = BASE / "icons" / (chave + ".svg")
+        desenho = icones / (chave + ".svg")
         icone = str(desenho) if desenho.is_file() else tema
         entrada = destino / f"codut-{chave}.desktop"
         entrada.write_text(f"[Desktop Entry]\nType=Application\nName={nome}\nIcon={icone}\nExec={BIN} {chave}\nTerminal=false\nCategories=Utility;\n", encoding="utf-8")
         entrada.chmod(0o755)
-        linhas.append(f"{nome},{BIN} {chave},{icone}")
+        atalhos[chave] = f"{nome},{BIN} {chave},{icone}"
     windows = BASE / "windows.py"
     (destino / "codut-windows.desktop").write_text(
-        f"[Desktop Entry]\nType=Application\nName=Abrir com Codut Windows\nExec={windows} %f\n"
-        "Icon=application-x-executable\nTerminal=false\nCategories=Utility;\n"
+        f"[Desktop Entry]\nType=Application\nName=Codut Windows\nExec={windows} %f\n"
+        f"Icon={icones}/windows.svg\nTerminal=false\nCategories=Utility;\n"
         "MimeType=application/x-msdownload;application/vnd.microsoft.portable-executable;"
         "application/x-dosexec;application/x-ms-dos-executable;application/x-msi;\n",
         encoding="utf-8")
-    linhas.extend([f"Abrir jogo…,{BIN} abrir-jogo,applications-games", "^sep(Steam)", f"Abrir Big Picture,{BIN} bigpicture,steam",
-                   f"Steam alternativa (Flatpak),{BIN} steam-alternativa,steam",
-                   f"Diagnóstico da Steam,{BIN} diagnostico,utilities-terminal",
-                   "^sep(Programas)", f"Google Chrome,{BIN} chrome,web-browser",
-                   f"Programas Windows (Bottles),{BIN} bottles,applications-other",
-                   f"Abrir EXE ou MSI…,{windows},application-x-executable",
-                   f"Criar pacote Debian…,{windows} --empacotar,package-x-generic",
-                   f"Instaladores empacotados…,{windows} --instalados,folder",
-                   "^sep(Sistema)", f"Atualizar pelo GitHub,{BIN} atualizar,system-software-update",
-                   f"Voltar ao Windows,{BIN} voltar,system-reboot"])
+    linhas = [
+        "^sep(JOGOS)",
+        atalhos["steam"], atalhos["uncharted"], atalhos["roblox"],
+        f"Abrir jogo…,{BIN} abrir-jogo,{icones}/jogar.svg",
+        "^sep(ÁREA DE TRABALHO)",
+        atalhos["arquivos"],
+        f"Aplicativos,^checkout(aplicativos),{icones}/apps.svg",
+        f"Opções da Steam,^checkout(steam),{icones}/steam.svg",
+        f"Programas Windows,^checkout(windows),{icones}/windows.svg",
+        "^sep()",
+        f"Atualizar pelo GitHub,{BIN} atualizar,{icones}/atualizar.svg",
+        f"Voltar ao Windows,{BIN} voltar,{icones}/voltar.svg",
+        "^tag(aplicativos)",
+        atalhos["spotify"], atalhos["discord"],
+        f"Google Chrome,{BIN} chrome,{icones}/navegador.svg",
+        "^tag(steam)",
+        f"Abrir Big Picture,{BIN} bigpicture,{icones}/jogar.svg",
+        f"Steam alternativa (Flatpak),{BIN} steam-alternativa,{icones}/steam.svg",
+        f"Diagnóstico da Steam,{BIN} diagnostico,{icones}/diagnostico.svg",
+        "^tag(windows)",
+        f"Bottles,{BIN} bottles,{icones}/bottles.svg",
+        f"Abrir EXE ou MSI…,{windows},{icones}/windows.svg",
+        f"Criar pacote Debian…,{windows} --empacotar,{icones}/pacote.svg",
+        f"Instaladores empacotados…,{windows} --instalados,{icones}/arquivos.svg",
+    ]
     (BASE / "menu.csv").write_text("\n".join(linhas) + "\n", encoding="utf-8")
 
 
@@ -105,7 +122,7 @@ def iniciar(chave):
         os.chdir(jogo.parent)
         os.execl(str(jogo), str(jogo))
     elif chave == "atualizar":
-        os.execlp("xterm", "xterm", "-T", "Atualização do Codut Jogos", "-e", str(BASE / "atualizar-terminal.sh"))
+        os.execlp(TERMINAL[0], *TERMINAL, "-T", "Atualização do Codut Jogos", "-e", str(BASE / "atualizar-terminal.sh"))
     elif chave == "voltar":
         if pergunta("Voltar ao Windows", "Reiniciar no Windows agora? Salve a partida antes de confirmar."):
             from uncharted import executar_auxiliar

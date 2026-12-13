@@ -12,6 +12,9 @@ if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
     fi
 fi
 
+# Preferência GTK desta sessão. A configuração pessoal continua tendo precedência.
+export XDG_CONFIG_DIRS="$base/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
+
 cfg=${XDG_CONFIG_HOME:-"$HOME/.config"}
 estado=${XDG_STATE_HOME:-"$HOME/.local/state"}/codut-jogos
 preparar_atalhos() {
@@ -52,7 +55,7 @@ dbus-update-activation-environment --systemd DISPLAY XDG_CURRENT_DESKTOP XDG_SES
 if [ -n "${XAUTHORITY:-}" ]; then dbus-update-activation-environment --systemd XAUTHORITY || true; fi
 tint2 -c "$base/tint2rc" &
 barra=$!
-xsetroot -solid '#101e34'
+xsetroot -solid '#101420'
 xset s off
 xset -dpms 2>/dev/null || true
 

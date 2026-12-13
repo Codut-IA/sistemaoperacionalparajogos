@@ -1,56 +1,77 @@
-# 1 painel, 2 janela ativa, 3 janela inativa
+# Fundos do painel, tarefa ativa, tarefa aberta e botão Iniciar
 rounded = 0
+border_width = 1
+border_sides = T
+border_color = #3b374d 100
+background_color = #12141e 100
+
+rounded = 4
+border_width = 2
+border_sides = B
+border_color = #b79aff 100
+background_color = #393247 100
+background_color_hover = #49405b 100
+
+rounded = 4
+border_width = 1
+border_sides = B
+border_color = #586074 100
+background_color = #222633 100
+background_color_hover = #313647 100
+
+rounded = 5
 border_width = 0
-background_color = #131c29 100
-rounded = 3
-border_width = 2
-border_sides = B
-border_color = #58c5ff 100
-background_color = #30465e 100
-rounded = 3
-border_width = 2
-border_sides = B
-border_color = #657689 100
-background_color = #202d3e 100
+background_color = #323044 100
+background_color_hover = #47405f 100
+
 panel_items = PLTSC
 panel_position = bottom center horizontal
-panel_size = 100% 44
-panel_padding = 8 3 5
+panel_size = 100% 48
+panel_padding = 8 4 6
 panel_background_id = 1
 panel_layer = normal
 strut_policy = follow_size
 disable_transparency = 1
 panel_monitor = primary
+mouse_effects = 1
+
 button = new
 button_icon = /usr/local/lib/codut-jogos/icons/iniciar.svg
+button_text = Iniciar
+button_font = DejaVu Sans Bold 9
+button_font_color = #efe9ff 100
+button_background_id = 4
+button_max_icon_size = 21
 button_tooltip = Iniciar (Super + Espaço)
-button_padding = 9 4
+button_padding = 10 2 7
 button_lclick_command = /usr/local/lib/codut-jogos/menu.sh
-launcher_padding = 6 4 9
-launcher_icon_size = 24
+launcher_padding = 6 3 9
+launcher_icon_size = 23
 launcher_item_app = /usr/local/share/applications/codut-arquivos.desktop
 launcher_item_app = /usr/local/share/applications/codut-steam.desktop
+
 taskbar_mode = single_desktop
 taskbar_padding = 3 0 4
 taskbar_sort_order = none
 task_text = 1
 task_icon = 1
 task_centered = 0
-task_maximum_size = 165 36
+task_maximum_size = 176 36
 task_padding = 8 2 6
 task_font = DejaVu Sans 9
-task_font_color = #d5deea 100
+task_font_color = #d5d8e4 100
 task_active_font_color = #ffffff 100
 task_background_id = 3
 task_active_background_id = 2
 mouse_left = toggle_iconify
-mouse_right = close
+mouse_right = none
+
 systray_padding = 6 3 4
 systray_icon_size = 19
 time1_format = %H:%M
 time1_font = DejaVu Sans Bold 10
 time2_format = %d/%m
 time2_font = DejaVu Sans 8
-clock_font_color = #e2eaf2 100
+clock_font_color = #e2ecec 100
 clock_padding = 9 0
 tooltip = 1

@@ -1,0 +1,46 @@
+# Codut Noite — decoração opaca do Openbox
+padding.width: 5
+padding.height: 4
+border.width: 1
+window.handle.width: 3
+window.client.padding.width: 0
+window.client.padding.height: 0
+window.label.text.justify: Left
+window.active.border.color: #9f88c7
+window.inactive.border.color: #414150
+window.active.title.separator.color: #393546
+window.inactive.title.separator.color: #30313e
+window.active.title.bg: Flat Solid
+window.active.title.bg.color: #302c3d
+window.inactive.title.bg: Flat Solid
+window.inactive.title.bg.color: #20232e
+window.*.label.bg: Parentrelative
+window.active.label.text.color: #f5f1ff
+window.inactive.label.text.color: #c0c2cf
+window.*.button.*.bg: Parentrelative
+window.active.button.*.image.color: #ece6f8
+window.inactive.button.*.image.color: #aeb1c1
+window.active.button.hover.bg: Flat Solid
+window.active.button.hover.bg.color: #534966
+window.active.button.pressed.bg: Flat Solid
+window.active.button.pressed.bg.color: #63537e
+window.*.handle.bg: Flat Solid
+window.active.handle.bg.color: #494255
+window.inactive.handle.bg.color: #292b37
+window.*.grip.bg: Parentrelative
+menu.border.color: #545065
+menu.title.bg: Flat Solid
+menu.title.bg.color: #302c3d
+menu.title.text.color: #b4e6dc
+menu.items.bg: Flat Solid
+menu.items.bg.color: #171924
+menu.items.text.color: #e8e9f0
+menu.items.disabled.text.color: #9195a5
+menu.items.active.bg: Flat Solid
+menu.items.active.bg.color: #433a54
+menu.items.active.text.color: #ffffff
+osd.bg: Flat Solid
+osd.bg.color: #242532
+osd.label.bg: Parentrelative
+osd.label.text.color: #f5f1ff
+osd.border.color: #a88ed6

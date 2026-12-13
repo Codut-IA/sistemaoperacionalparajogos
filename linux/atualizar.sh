@@ -8,6 +8,7 @@ repo=https://github.com/Codut-IA/sistemaoperacionalparajogos.git
 estado=/var/lib/codut-jogos
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
+echo 'Consultando a versão no GitHub…'
 git clone --quiet --depth=1 --single-branch --branch main "$repo" "$tmp/src"
 rev=$(git -C "$tmp/src" rev-parse HEAD)
 if [ -f "$estado/revisao" ] && [ "$(cat "$estado/revisao")" = "$rev" ]; then
