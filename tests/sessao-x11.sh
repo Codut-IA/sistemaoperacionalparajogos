@@ -27,12 +27,15 @@ test -x "$entrada"
 /etc/X11/Xsession "$entrada" > "$tmp/inicio.log" 2>&1 &
 session=$!
 esperar() {
-    for i in $(seq 1 40); do
+    for i in $(seq 1 14); do
         if "$@"; then return; fi
         sleep 0.5
     done
     printf 'Tempo esgotado ao verificar: %s\n' "$*" >&2
-    wmctrl -lx >&2
+    wmctrl -lxG >&2
+    scrot -o /tmp/codut-noite-falha.jpg
+    xwininfo -root -tree | head -25
+    grep -Ei 'tint2|jgmenu|openbox|warn|error' "$HOME/.xsession-errors" | tail -55
     return 1
 }
 esperar sh -c 'wmctrl -m | grep -qi Openbox'
@@ -44,7 +47,15 @@ altura=$(xdotool getdisplaygeometry | cut -d' ' -f2)
 linha=$((altura - 24))
 janela=$(xdotool search --name '^CODUT-TESTE$' | tail -1)
 wmctrl -a CODUT-TESTE
-xdotool mousemove 230 "$linha" click 3 click 1
+esperar sh -c '[ "$(xdotool getactivewindow)" = "$1" ]' sh "$janela"
+sleep 1
+xdotool mousemove 250 "$linha" click 3
+xprop -id "$janela" _NET_WM_STATE WM_STATE
+wmctrl -lxG
+scrot -o /tmp/codut-noite-janela.jpg
+xdotool click 1
+sleep 0.3
+xprop -id "$janela" _NET_WM_STATE WM_STATE
 esperar sh -c 'xprop -id "$1" _NET_WM_STATE | grep -q _NET_WM_STATE_HIDDEN' sh "$janela"
 xdotool click 1
 esperar sh -c '[ "$(xdotool getactivewindow)" = "$1" ]' sh "$janela"
@@ -72,10 +83,13 @@ esperar menu_visivel
 xdotool key --delay 100 End Up Up Right Home Return
 esperar sh -c 'test -s "$1"' sh "$tmp/escolha"
 wait "$menu"
+cat "$tmp/escolha"
 grep -Fx "$base/aplicativos.py bottles" "$tmp/escolha"
 
 xdotool key super+e
 esperar sh -c 'wmctrl -lx | grep -i pcmanfm | grep -iv desktop | grep -q .'
+sleep 0.3
+scrot -o /tmp/codut-noite-pcmanfm.jpg
 if [ "$modo" = estado-bloqueado ]; then
     test -f "$XDG_STATE_HOME/codut-jogos"
     grep -q 'Codut Jogos: a criação dos atalhos será tentada' "$HOME/.xsession-errors"

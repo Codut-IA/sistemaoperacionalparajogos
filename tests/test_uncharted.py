@@ -29,19 +29,41 @@ class PreparacaoUncharted(unittest.TestCase):
         self.enterContext(patch.object(uncharted, "LOCAL", self.local))
         self.montar = self.enterContext(patch.object(uncharted, "executar_auxiliar"))
 
+    def download(self, dados, tamanho, digest=None):
+        url = "https://github.com/spacepepperoni/uncharted_Linux/releases/download/teste/jogo"
+        asset = {"name": uncharted.NOME, "browser_download_url": url, "size": tamanho}
+        if digest is not None:
+            asset["digest"] = digest
+        return patch("urllib.request.urlopen", side_effect=[
+            io.BytesIO(json.dumps({"assets": [asset]}).encode()), io.BytesIO(dados)])
+
     def test_primeira_abertura_baixa_e_verifica_appimage(self):
         (self.origem / "eboot.bin").touch()
-        dados = b"\x7fELFteste"
-        url = "https://github.com/spacepepperoni/uncharted_Linux/releases/download/teste/jogo"
-        asset = {"name": uncharted.NOME, "browser_download_url": url, "size": len(dados),
-                 "digest": "sha256:" + hashlib.sha256(dados).hexdigest()}
-        respostas = [io.BytesIO(json.dumps({"assets": [asset]}).encode()), io.BytesIO(dados)]
-        with patch("urllib.request.urlopen", side_effect=respostas) as abrir:
+        dados = b"\x7fELF" + bytes(range(256)) * 1025
+        digest = "sha256:" + hashlib.sha256(dados).hexdigest()
+        with self.download(dados, len(dados), digest) as abrir:
             self.assertEqual(uncharted.preparar_jogo(), (self.app, self.espelho))
         self.assertEqual(abrir.call_count, 2)
         self.assertEqual(self.app.read_bytes(), dados)
         self.assertEqual((self.espelho / "eboot.bin").resolve(), self.origem / "eboot.bin")
         self.montar.assert_called_once_with("vincular.py")
+
+    def test_download_sem_digest_dispensa_hash(self):
+        dados = b"\x7fELFteste"
+        with self.download(dados, len(dados)), patch("hashlib.sha256", side_effect=AssertionError):
+            uncharted.preparar_jogo()
+        self.assertEqual(self.app.read_bytes(), dados)
+        self.assertTrue(os.access(self.app, os.X_OK))
+
+    def test_download_invalido_descarta_temporario(self):
+        for dados, tamanho, digest, erro in [
+            (b"\x7fELF", 10, None, "incompleto"),
+            (b"HTML", 4, None, "executável Linux"),
+            (b"\x7fELF", 4, "sha256:" + "0" * 64, "resumo publicado"),
+        ]:
+            with self.subTest(erro=erro), self.download(dados, tamanho, digest), self.assertRaisesRegex(ValueError, erro):
+                uncharted.preparar_jogo()
+            self.assertEqual(list(self.local.iterdir()), [self.espelho])
 
     def test_reabertura_recupera_so_links_ausentes(self):
         self.espelho.mkdir(parents=True)
