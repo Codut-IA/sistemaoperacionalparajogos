@@ -29,36 +29,59 @@ def pergunta(titulo, mensagem):
                            "--no-markup", "--default-cancel"]).returncode == 0
 
 
-def executar_flatpak(chave, arquivo=None):
+def instalar_flatpak(chave):
+    from tempfile import TemporaryDirectory
+
+    app = FLATPAKS[chave]
+
+    # O código de saída do xterm nem sempre acompanha o do instalador.
+    with TemporaryDirectory() as tmp:
+        resultado = Path(tmp) / "concluido"
+        subprocess.run([*TERMINAL, "-T", NOMES[chave], "-e", str(BASE / "flatpak-instalar.sh"), app],
+                       env=dict(os.environ, CODUT_RESULTADO=str(resultado)))
+        if resultado.is_file():
+            return
+    estado = Path(os.getenv("XDG_STATE_HOME") or Path.home() / ".local/state")
+    log = estado / "codut-jogos" / f"flatpak-{app}.log"
+    raise RuntimeError(f"Não foi possível preparar {NOMES[chave]}. Consulte {log}.")
+
+
+def executar_flatpak(chave, arquivo=None, anexos=()):
     app = FLATPAKS[chave]
     if subprocess.run(["flatpak", "info", app], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
         mensagem = f"Instalar {NOMES[chave]} pelo Flathub nesta conta? O primeiro download pode incluir um ambiente de execução compartilhado."
+        if chave == "roblox":
+            mensagem += " O Sober abrirá o instalador do Roblox. Escolha a instalação automática."
         if chave == "bottles":
             mensagem += " Na primeira abertura, conclua a configuração e crie um ambiente do tipo Aplicativo. Depois selecione o instalador novamente."
         if not pergunta(NOMES[chave], mensagem):
             return
-        # Um terminal apresenta o progresso real e fecha quando a operação termina.
-        subprocess.run([*TERMINAL, "-T", f"Instalar {NOMES[chave]}", "-e", str(BASE / "flatpak-instalar.sh"), app], check=True)
-        if subprocess.run(["flatpak", "info", app], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
-            raise RuntimeError(f"A instalação de {NOMES[chave]} não foi concluída.")
-    if arquivo is not None:
+        instalar_flatpak(chave)
+    if chave == "roblox":
+        os.execl("/bin/sh", "sh", str(BASE / "roblox.sh"))
+    if anexos:
+        # Manter os arquivos vizinhos no mesmo caminho, apenas para esta execução.
+        acessos = [f"--filesystem={item}:ro" for item in (arquivo, *anexos)]
+        os.execlp("flatpak", "flatpak", "run", *acessos, app, "-e", str(arquivo))
+    elif arquivo is not None:
         os.execlp("flatpak", "flatpak", "run", "--file-forwarding", app, "-e", "@@", str(arquivo), "@@")
     else:
         os.execlp("flatpak", "flatpak", "run", app)
 
 
-def instalar_entradas(destino):
+def instalar_entradas(destino, base_ativa=None):
     destino.mkdir(parents=True, exist_ok=True)
-    icones = BASE / "icons"
+    base_ativa = base_ativa or BASE
+    icones = base_ativa / "icons"
     atalhos = {}
     for chave, (nome, tema) in APPS.items():
         desenho = icones / (chave + ".svg")
-        icone = str(desenho) if desenho.is_file() else tema
+        icone = str(desenho) if (BASE / "icons" / desenho.name).is_file() else tema
         entrada = destino / f"codut-{chave}.desktop"
         entrada.write_text(f"[Desktop Entry]\nType=Application\nName={nome}\nIcon={icone}\nExec={BIN} {chave}\nTerminal=false\nCategories=Utility;\n", encoding="utf-8")
         entrada.chmod(0o755)
         atalhos[chave] = f"{nome},{BIN} {chave},{icone}"
-    windows = BASE / "windows.py"
+    windows = base_ativa / "windows.py"
     (destino / "codut-windows.desktop").write_text(
         f"[Desktop Entry]\nType=Application\nName=Codut Windows\nExec={windows} %f\n"
         f"Icon={icones}/windows.svg\nTerminal=false\nCategories=Utility;\n"
@@ -80,6 +103,7 @@ def instalar_entradas(destino):
         "^tag(aplicativos)",
         atalhos["spotify"], atalhos["discord"],
         f"Google Chrome,{BIN} chrome,{icones}/navegador.svg",
+        f"Atualizar Roblox (Sober),{BIN} roblox-atualizar,{icones}/atualizar.svg",
         "^tag(steam)",
         f"Abrir Big Picture,{BIN} bigpicture,{icones}/jogar.svg",
         f"Steam alternativa (Flatpak),{BIN} steam-alternativa,{icones}/steam.svg",
@@ -96,7 +120,10 @@ def instalar_entradas(destino):
 def iniciar(chave):
     if chave == "chrome" and os.access("/usr/bin/google-chrome-stable", os.X_OK):
         os.execl("/usr/bin/google-chrome-stable", "google-chrome-stable")
-    if chave in FLATPAKS:
+    if chave == "roblox-atualizar":
+        instalar_flatpak("roblox")
+        subprocess.run(["zenity", "--info", "--title=Roblox", "--text=Sober pronto. Abra Roblox pelo menu Iniciar."])
+    elif chave in FLATPAKS:
         executar_flatpak(chave)
     elif chave in ("steam", "bigpicture", "diagnostico"):
         from steam import main as abrir_steam
@@ -104,12 +131,14 @@ def iniciar(chave):
     elif chave == "arquivos":
         os.execlp("pcmanfm", "pcmanfm", "--profile=codut", str(Path.home()))
     elif chave == "abrir-jogo":
-        escolha = subprocess.run(["zenity", "--file-selection", "--title=Escolha um jogo Linux ou atalho .desktop"], capture_output=True, text=True)
+        escolha = subprocess.run(["zenity", "--file-selection", "--title=Escolha um jogo Linux, EXE, MSI ou atalho .desktop"], capture_output=True, text=True)
         if escolha.returncode:
             return
         jogo = Path(escolha.stdout.rstrip("\n")).resolve(strict=True)
         if not jogo.is_file():
             raise ValueError("Selecione um arquivo de jogo.")
+        if jogo.suffix.lower() in (".exe", ".msi"):
+            os.execl(str(BASE / "windows.py"), "windows.py", str(jogo))
         if jogo.suffix.lower() == ".desktop":
             os.execlp("gio", "gio", "launch", str(jogo))
         with jogo.open("rb") as arquivo:
@@ -143,11 +172,14 @@ def iniciar(chave):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("acao", choices=[*APPS, "abrir-jogo", "bigpicture", "diagnostico", "steam-alternativa", "chrome", "bottles", "atualizar", "voltar", "instalar-entradas"])
+    parser.add_argument("acao", choices=[*APPS, "roblox-atualizar", "abrir-jogo", "bigpicture", "diagnostico", "steam-alternativa", "chrome", "bottles", "atualizar", "voltar", "instalar-entradas"])
     acao = parser.parse_args().acao
     try:
         if acao == "instalar-entradas":
-            instalar_entradas(Path("/usr/local/share/applications"))
+            if BASE == Path(BIN).parent:
+                instalar_entradas(Path("/usr/local/share/applications"))
+            else:
+                instalar_entradas(BASE / "entradas", Path(BIN).parent)
         else:
             iniciar(acao)
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as erro:

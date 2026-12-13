@@ -21,6 +21,12 @@ jobs:
       - name: Validar entradas e inicialização da Steam
         run: |
           python3 -m unittest discover -s tests
+          systemd-analyze verify /etc/systemd/system/codut-*.service /etc/systemd/system/codut-atualizar.timer
+          systemctl is-enabled codut-atualizar.timer codut-aplicar.service
+          sh linux/instalar.sh --somente-kit
+          test -x /usr/local/lib/codut-jogos/roblox.sh
+          test -s /usr/local/lib/codut-jogos/menu.csv
+          grep -F '/usr/local/lib/codut-jogos/windows.py' /usr/local/lib/codut-jogos/menu.csv
           desktop-file-validate /usr/local/share/applications/codut-*.desktop
           test -x /usr/games/steam
           dpkg-query -W steam-libs-i386:i386 mesa-vulkan-drivers:i386

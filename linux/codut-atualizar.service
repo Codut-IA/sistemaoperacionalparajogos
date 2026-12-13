@@ -1,0 +1,18 @@
+[Unit]
+Description=Preparar atualização verificada do Codut Jogos
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=!/etc/codut-sem-atualizacao-automatica
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/codut-atualizar --preparar
+Nice=19
+IOSchedulingClass=idle
+TimeoutStartSec=5min
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+PrivateTmp=true
+StateDirectory=codut-jogos
+ReadWritePaths=/run/lock
