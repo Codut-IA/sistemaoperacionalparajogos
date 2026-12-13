@@ -1,6 +1,5 @@
 #!/usr/bin/python3
 """Entradas da área de trabalho e do menu. Sem serviço residente."""
-import argparse
 import os
 from pathlib import Path
 import subprocess
@@ -170,10 +169,20 @@ def iniciar(chave):
         os.execl(str(app), str(app))
 
 
-if __name__ == "__main__":
+def ler_acao(argumentos):
+    acoes = (*APPS, "roblox-atualizar", "abrir-jogo", "bigpicture", "diagnostico",
+             "steam-alternativa", "chrome", "bottles", "atualizar", "voltar", "instalar-entradas")
+    if len(argumentos) == 1 and argumentos[0] in acoes:
+        return argumentos[0]
+
+    import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("acao", choices=[*APPS, "roblox-atualizar", "abrir-jogo", "bigpicture", "diagnostico", "steam-alternativa", "chrome", "bottles", "atualizar", "voltar", "instalar-entradas"])
-    acao = parser.parse_args().acao
+    parser.add_argument("acao", choices=acoes)
+    return parser.parse_args(argumentos).acao
+
+
+if __name__ == "__main__":
+    acao = ler_acao(sys.argv[1:])
     try:
         if acao == "instalar-entradas":
             if BASE == Path(BIN).parent:

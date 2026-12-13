@@ -64,10 +64,22 @@ class Desktop(unittest.TestCase):
                     continue
                 _, comando, icone = linha.split(",")
                 self.assertTrue((LINUX / "icons" / Path(icone).name).is_file(), linha)
+                if comando.startswith(aplicativos.BIN + " "):
+                    acao = comando.removeprefix(aplicativos.BIN + " ")
+                    self.assertEqual(aplicativos.ler_acao([acao]), acao)
                 if comando.startswith("^checkout("):
                     self.assertIn(comando.replace("^checkout(", "^tag("), menu.splitlines())
             for acao in ["abrir-jogo", "steam-alternativa", "diagnostico", "atualizar", "voltar"]:
                 self.assertIn(f"{aplicativos.BIN} {acao},", menu)
+
+    def test_atalho_ajuda_e_argumentos_invalidos(self):
+        self.assertEqual(aplicativos.ler_acao(["--", "steam"]), "steam")
+        for argumentos, esperado in [(["--help"], 0), ([], 2), (["inexistente"], 2), (["steam", "extra"], 2)]:
+            with self.subTest(argumentos=argumentos):
+                r = subprocess.run([sys.executable, LINUX / "aplicativos.py", *argumentos],
+                                   capture_output=True, text=True, timeout=5)
+                self.assertEqual(r.returncode, esperado)
+                self.assertIn("roblox", r.stderr if esperado else r.stdout)
 
     @unittest.skipIf(os.name == "nt", "Exercita o terminal Debian")
     def test_atualizar_pelo_menu(self):

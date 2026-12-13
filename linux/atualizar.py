@@ -1,12 +1,9 @@
 """Atualização manual ou em duas etapas pelo systemd. O chamador mantém o flock."""
 import argparse
-import json
 from pathlib import Path
 import shutil
 import subprocess
 import sys
-import tempfile
-import urllib.request
 
 REPO = "Codut-IA/sistemaoperacionalparajogos"
 URL = f"https://github.com/{REPO}.git"
@@ -26,6 +23,9 @@ def ler(caminho):
 
 
 def aprovada(rev):
+    import json
+    import urllib.request
+
     url = (f"https://api.github.com/repos/{REPO}/actions/workflows/desktop.yml/runs"
            f"?branch=main&event=push&status=success&head_sha={rev}&per_page=1")
     req = urllib.request.Request(url, headers={"User-Agent": "Codut-Jogos"})
@@ -89,6 +89,8 @@ def atualizar(modo):
     if automatico and not aprovada(rev):
         print("Aguardando validação da versão pelo GitHub.")
         return
+    import tempfile
+
     with tempfile.TemporaryDirectory(dir=ESTADO) as tmp:
         pasta = Path(tmp) / "src"
         git("clone", "--quiet", "--depth=1", "--single-branch", "--branch", "main", URL, str(pasta))
