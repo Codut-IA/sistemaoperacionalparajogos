@@ -127,7 +127,7 @@ def main():
         if nome:
             empacotar(arquivo, Path(nome))
             subprocess.run(["zenity", "--info", "--no-markup", "--title=Pacote Debian criado",
-                            "--text", f"{nome}\n\nApós instalar o .deb, abra Iniciar → Instaladores empacotados."])
+                            "--text", f"{nome}\n\nApós instalar o .deb, abra Iniciar → Programas Windows → Instaladores empacotados."])
     else:
         validar(arquivo)
         executar_flatpak("bottles", arquivo)

@@ -13,9 +13,11 @@ item_height = 32
 item_padding_x = 10
 item_radius = 3
 item_border = 1
-icon_size = 19
+icon_theme = Adwaita
+icon_size = 20
 font = DejaVu Sans 10
-sep_markup = weight="bold" size="small"
+sep_halign = left
+sep_markup = letter_spacing="1000" weight="bold" size="small"
 color_menu_bg = #171924 100
 color_menu_border = #545065 100
 color_norm_fg = #e8e9f0 100

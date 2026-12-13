@@ -39,7 +39,7 @@ esperar() {
     return 1
 }
 esperar sh -c 'wmctrl -m | grep -qi Openbox'
-esperar sh -c 'pgrep -u "$(id -u)" -x tint2 >/dev/null'
+esperar sh -c 'wmctrl -lx | grep -qi tint2.Tint2'
 xterm -T CODUT-TESTE &
 esperar sh -c 'wmctrl -l | grep -q CODUT-TESTE'
 # A primeira tarefa visível é o xterm. Minimizar/restaurar confirma o alvo do clique.
@@ -48,13 +48,12 @@ linha=$((altura - 24))
 janela=$(xdotool search --name '^CODUT-TESTE$' | tail -1)
 wmctrl -a CODUT-TESTE
 esperar sh -c '[ "$(xdotool getactivewindow)" = "$1" ]' sh "$janela"
-sleep 1
 xdotool mousemove 250 "$linha" click 3
 xprop -id "$janela" _NET_WM_STATE WM_STATE
 wmctrl -lxG
-scrot -o /tmp/codut-noite-janela.jpg
+true
+esperar sh -c 'wmctrl -l | grep -q CODUT-TESTE'
 xdotool click 1
-sleep 0.3
 xprop -id "$janela" _NET_WM_STATE WM_STATE
 esperar sh -c 'xprop -id "$1" _NET_WM_STATE | grep -q _NET_WM_STATE_HIDDEN' sh "$janela"
 xdotool click 1
@@ -68,7 +67,8 @@ menu_visivel() {
 xdotool mousemove 36 "$linha" click 1
 esperar menu_visivel
 if [ -n "${CODUT_PREVIA:-}" ]; then
-    scrot -o "$CODUT_PREVIA"
+    xdotool key Home
+    scrot -q 94 -o "$CODUT_PREVIA"
 fi
 xdotool key Escape
 esperar sh -c '! pgrep -u "$(id -u)" -x jgmenu >/dev/null'
