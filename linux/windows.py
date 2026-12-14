@@ -1,13 +1,10 @@
 #!/usr/bin/python3
 """Abrir instaladores Windows na conta de jogos ou distribuí-los em um .deb do Codut."""
 import argparse
-import hashlib
 import os
 from pathlib import Path
 import re
 import subprocess
-import tempfile
-import unicodedata
 
 from aplicativos import executar_flatpak
 
@@ -61,10 +58,15 @@ def validar_anexos(arquivo, anexos):
 
 
 def escolher_anexos(arquivo):
-    opcoes = sorted(item for item in arquivo.parent.iterdir()
-                    if item.suffix.lower() in COMPLEMENTOS and not item.is_symlink() and item.is_file())
+    opcoes = []
+    with os.scandir(arquivo.parent) as entradas:
+        for entrada in entradas:
+            nome, _, extensao = entrada.name.rpartition(".")
+            if nome and f".{extensao.lower()}" in COMPLEMENTOS and entrada.is_file(follow_symlinks=False):
+                opcoes.append(Path(entrada.path))
     if not opcoes:
         return []
+    opcoes.sort()
     linhas = []
     for indice, item in enumerate(opcoes):
         linhas.extend(["FALSE", str(indice), item.name])
@@ -84,6 +86,10 @@ def escolher_anexos(arquivo):
 
 
 def empacotar(arquivo, destino, anexos=()):
+    import hashlib
+    import tempfile
+    import unicodedata
+
     validar(arquivo)
     validar_anexos(arquivo, anexos)
     if destino.suffix.lower() != ".deb":

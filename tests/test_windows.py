@@ -142,6 +142,34 @@ class ProgramasWindows(unittest.TestCase):
                 with self.subTest(anexos=anexos), self.assertRaises(ValueError):
                     windows.empacotar(programa, deb, anexos)
 
+    def test_abrir_exe_filtra_arquivos_vizinhos_antes_do_bottles(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pasta = Path(tmp)
+            jogo = pasta / "Jogo.exe"
+            jogo.write_bytes(exemplo(".exe"))
+            (pasta / "pasta.CAB").mkdir()
+            (pasta / "pasta.CAB/oculto.bin").touch()
+            (pasta / "link.BIN").symlink_to(jogo)
+            (pasta / "ausente.cab").symlink_to(pasta / "ausente")
+            (pasta / "jogo.pak").touch()
+            (pasta / ".cab").touch()
+            with patch.object(sys, "argv", ["windows.py", str(jogo)]), \
+                    patch.object(os, "geteuid", return_value=1000), \
+                    patch.object(windows, "escolher") as dialogo, \
+                    patch.object(windows, "executar_flatpak") as abrir:
+                windows.main()
+                dialogo.assert_not_called()
+                abrir.assert_called_once_with("bottles", jogo)
+                incluir = pasta / "Dados 1.cAb"
+                (pasta / "parte.BiN").touch()
+                incluir.touch()
+                dialogo.return_value = "0"
+                windows.main()
+                args = dialogo.call_args.args
+                self.assertEqual(args[args.index("--") + 1:],
+                                 ("FALSE", "0", incluir.name, "FALSE", "1", "parte.BiN"))
+                abrir.assert_called_with("bottles", jogo, [incluir])
+
     def test_cabecalhos_incompletos_e_lista_com_pacote_quebrado(self):
         with tempfile.TemporaryDirectory() as tmp:
             pasta = Path(tmp)
