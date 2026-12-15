@@ -3,6 +3,7 @@ import io
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -120,3 +121,34 @@ class PreparacaoUncharted(unittest.TestCase):
             uncharted.preparar_jogo()
         self.montar.assert_called_once_with("vincular.py")
         self.assertFalse(self.local.exists())
+
+    def test_atalho_concorrente_falha_e_entrega_ao_cliente(self):
+        import fcntl
+
+        self.local.mkdir()
+        self.app.write_text('#!/bin/sh\n[ "$BB_GAME_DIR" = "$PWD/Game" ] && flock -n . touch iniciou\n')
+        self.app.chmod(0o755)
+        (self.local / ".pasta-indicada").touch()
+        codigo = """
+import aplicativos, uncharted, sys
+from pathlib import Path
+uncharted.LOCAL = Path(sys.argv[1])
+uncharted.ORIGEM = uncharted.LOCAL / "origem"
+uncharted.executar_auxiliar = lambda nome: None
+aplicativos.iniciar("uncharted")
+"""
+        comando = [sys.executable, "-c", codigo, self.local]
+        diretorio = os.open(self.local, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            fcntl.flock(diretorio, fcntl.LOCK_EX)
+            subprocess.run(comando, cwd=LINUX, check=True, timeout=5)
+            self.assertFalse(self.espelho.exists())
+            self.assertFalse((self.local / "iniciou").exists())
+        finally:
+            os.close(diretorio)
+        self.montar.side_effect = RuntimeError("volume indisponível")
+        with self.assertRaisesRegex(RuntimeError, "volume indisponível"):
+            uncharted.abrir_jogo()
+        # O cliente real deste teste tenta adquirir a mesma trava depois do exec.
+        subprocess.run(comando, cwd=LINUX, check=True, timeout=5)
+        self.assertTrue((self.local / "iniciou").exists())

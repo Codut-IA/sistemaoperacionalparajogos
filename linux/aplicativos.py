@@ -156,17 +156,8 @@ def iniciar(chave):
             from uncharted import executar_auxiliar
             executar_auxiliar("voltar.py")
     elif chave == "uncharted":
-        from uncharted import LOCAL, preparar_jogo
-        # Executado em processo separado. O desktop continua respondendo durante o download.
-        app, pasta = preparar_jogo()
-        aviso = LOCAL / ".pasta-indicada"
-        if not aviso.exists():
-            subprocess.run(["zenity", "--info", "--no-markup", "--title=Uncharted",
-                            "--text", f"Na aba Game, selecione a pasta abaixo. Depois escolha a campanha.\n\n{pasta}"])
-            aviso.touch()
-        os.chdir(LOCAL)
-        os.environ["BB_GAME_DIR"] = str(pasta)
-        os.execl(str(app), str(app))
+        from uncharted import abrir_jogo
+        abrir_jogo()
 
 
 def ler_acao(argumentos):

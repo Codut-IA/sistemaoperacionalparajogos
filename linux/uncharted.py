@@ -74,3 +74,27 @@ def preparar_jogo():
         finally:
             caminho.unlink(missing_ok=True)
     return app, espelho
+
+
+def abrir_jogo():
+    import fcntl
+
+    LOCAL.mkdir(parents=True, exist_ok=True)
+    # O descritor fecha no exec. A trava cobre a preparação e o diálogo inicial.
+    diretorio = os.open(LOCAL, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    try:
+        try:
+            fcntl.flock(diretorio, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return
+        app, pasta = preparar_jogo()
+        aviso = LOCAL / ".pasta-indicada"
+        if not aviso.exists():
+            subprocess.run(["zenity", "--info", "--no-markup", "--title=Uncharted",
+                            "--text", f"Na aba Game, selecione a pasta abaixo. Depois escolha a campanha.\n\n{pasta}"])
+            aviso.touch()
+        os.chdir(LOCAL)
+        os.environ["BB_GAME_DIR"] = str(pasta)
+        os.execl(str(app), str(app))
+    finally:
+        os.close(diretorio)
