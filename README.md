@@ -31,7 +31,7 @@ systemctl list-timers codut-atualizar.timer
 journalctl -u codut-atualizar.service -u codut-aplicar.service -n 30 --no-pager
 ```
 
-Ao entrar no Codut, uma tarefa de baixa prioridade verifica o Sober e o Bottles instalados por Flatpak **na sua conta**, uma vez por dia após uma verificação bem-sucedida. Se um dos clientes de jogo monitorados já estiver aberto, a tarefa fica para o próximo login. Para consultar o resultado, use `journalctl --user -u codut-aplicativos.service -n 30 --no-pager`.
+Ao entrar no Codut, uma tarefa de baixa prioridade verifica o Sober e o Bottles instalados por Flatpak **na sua conta**, uma vez por dia após uma verificação bem-sucedida. Ela procura clientes de jogo ativos, incluindo o servidor do Wine de 32 e 64 bits, ao começar e antes de cada atualização. Se detectar um deles, adia o trabalho restante para o próximo login. Uma atualização já iniciada termina normalmente. Para consultar o resultado, use `journalctl --user -u codut-aplicativos.service -n 30 --no-pager`.
 
 Para pausar as verificações e a aplicação automática, execute `su -c 'touch /etc/codut-sem-atualizacao-automatica'`. Para retomar, use `su -c 'rm -f /etc/codut-sem-atualizacao-automatica'` e reinicie o Debian. O menu de atualização manual continua disponível.
 

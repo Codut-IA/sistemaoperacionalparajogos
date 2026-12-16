@@ -83,7 +83,59 @@ class Atualizacao(unittest.TestCase):
         self.assertEqual(atualizar.ler(self.estado / "revisao"), self.rev)
 
 
+SOBER = "org.vinegarhq.Sober"
+BOTTLES = "com.usebottles.bottles"
+
+
+def medir_tarefa_flatpak(checkout, nome, inicio):
+    script = checkout / "linux/atualizar-apps.sh"
+    with tempfile.TemporaryDirectory() as tmp:
+        pasta = Path(tmp)
+        registro = pasta / "chamadas"
+        registro.touch()
+        alvo = pasta / "pid"
+        cliente = pasta / nome
+        cliente.symlink_to("/bin/cat")
+        # Usar o pgrep do Debian, limitado ao processo do cenário.
+        pgrep = pasta / "pgrep"
+        pgrep.write_text('#!/bin/sh\nexec /usr/bin/pgrep -F "$TESTE/pid" "$@"\n')
+        pgrep.chmod(0o755)
+        flatpak = pasta / "flatpak"
+        flatpak.write_text("""#!/bin/sh
+for app do :; done
+echo "$1 $app" >> "$TESTE/chamadas"
+if [ "$1:$app" = "$INICIO" ]; then echo "$JOGO" > "$TESTE/pid"; fi
+""")
+        flatpak.chmod(0o755)
+        with subprocess.Popen([cliente], stdin=subprocess.PIPE) as jogo:
+            try:
+                alvo.write_text(str(jogo.pid if inicio == "login" else os.getpid()))
+                env = dict(os.environ, PATH=tmp + os.pathsep + os.environ["PATH"], TESTE=tmp,
+                           XDG_STATE_HOME=tmp, INICIO=inicio, JOGO=str(jogo.pid))
+                subprocess.run(["sh", script], env=env, check=True, capture_output=True, timeout=5)
+                chamadas = registro.read_text().splitlines()
+                marcou = (pasta / "codut-jogos/apps-dia").exists()
+            finally:
+                jogo.communicate(timeout=5)
+        registro.write_text("")
+        alvo.write_text(str(os.getpid()))
+        subprocess.run(["sh", script], env=dict(env, INICIO=""), check=True, capture_output=True, timeout=5)
+        return chamadas, marcou, registro.read_text().splitlines()
+
+
 class InstalacaoFlatpak(unittest.TestCase):
+    def test_adia_transacoes_durante_jogo_e_retoma_no_login(self):
+        normal = [f"info {SOBER}", f"update {SOBER}", f"info {BOTTLES}", f"update {BOTTLES}"]
+        for nome, inicio, esperadas in [
+                ("wineserver32", "login", []), ("wineserver64", "login", []),
+                ("steam", "info:" + SOBER, normal[:1]), ("sober", "update:" + SOBER, normal[:3]),
+                ("wineserver64x", "login", normal)]:
+            with self.subTest(nome=nome, inicio=inicio):
+                chamadas, marcou, retomada = medir_tarefa_flatpak(LINUX.parent, nome, inicio)
+                self.assertEqual(chamadas, esperadas)
+                self.assertEqual(marcou, esperadas == normal)
+                self.assertEqual(retomada, [] if marcou else normal)
+
     def test_download_com_retentativa_e_atualizacao(self):
         with tempfile.TemporaryDirectory() as tmp:
             pasta = Path(tmp)
