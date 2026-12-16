@@ -51,6 +51,14 @@ set -- extraido/usr/share/codut-windows/*/*.msi
 wine msiexec /i "$(winepath -w "$PWD/$1")" /qn
 wine "$WINEPREFIX/drive_c/Program Files/Teste Codut/Programa de teste.exe" | tr -d '\r' | grep -Fx CODUT-EXE-OK
 wineserver -w
+export WINEPREFIX="$tmp/verificacao-wine"
+mkdir -p "$WINEPREFIX"
+wineserver -p15
+pgrep -u "$(id -u)" -r R,S,D,T,t,I -lx 'wineserver(32|64)?'
+XDG_STATE_HOME="$tmp/estado" FLATPAK_USER_DIR="$tmp/flatpak" sh "$base/linux/atualizar-apps.sh" > "$tmp/adiamento"
+grep -F 'Cliente de jogo ativo.' "$tmp/adiamento"
+test ! -e "$tmp/estado/codut-jogos/apps-dia"
+wineserver -k
 set -- extraido/opt/codut-windows/*/*.msi
 export WINEPREFIX="$tmp/externo"
 wine msiexec /i "$(winepath -w "$PWD/$1")" /qn
